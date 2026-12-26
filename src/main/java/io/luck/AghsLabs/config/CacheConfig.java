@@ -19,6 +19,7 @@ public class CacheConfig {
     public static final String COMPARISON_OVERVIEWS = "comparisonOverviews";
     public static final String DEEP_COMPARISONS = "deepComparisons";
     public static final String FEATURED_PRO_PLAYERS = "featuredProPlayers";
+    public static final String PLAYER_OVERVIEWS = "playerOverviews";
 
     @Bean
     public CacheManager cacheManager() {
@@ -46,6 +47,10 @@ public class CacheConfig {
         manager.registerCustomCache(FEATURED_PRO_PLAYERS, Caffeine.newBuilder()
                 .maximumSize(1)
                 .expireAfterWrite(Duration.ofDays(5))
+                .build());
+        manager.registerCustomCache(PLAYER_OVERVIEWS, Caffeine.newBuilder()
+                .maximumSize(1_000)
+                .expireAfterWrite(Duration.ofMinutes(5))
                 .build());
         return manager;
     }

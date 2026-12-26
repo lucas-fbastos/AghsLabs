@@ -28,6 +28,11 @@ public class OpenDotaPlayerMatchDataService {
             "match_id", "player_slot", "radiant_win", "duration", "game_mode",
             "hero_id", "start_time", "kills", "deaths", "assists"
     };
+    private static final String[] OVERVIEW_PROJECT = {
+            "match_id", "player_slot", "radiant_win", "duration", "game_mode",
+            "hero_id", "start_time", "kills", "deaths", "assists",
+            "last_hits", "gold_per_min", "xp_per_min"
+    };
 
     private final RestClient restClient;
 
@@ -56,6 +61,21 @@ public class OpenDotaPlayerMatchDataService {
                 .body(new ParameterizedTypeReference<>() {});
     }
 
+    /** Unlike {@link #getPlayerMatches}, includes modes that OpenDota leaves out by default, such as Turbo. */
+    @Cacheable(cacheNames = CacheConfig.PLAYER_MATCH_CANDIDATES,
+            key = "'all:' + #playerId + ':' + #limit", unless = "#result == null || #result.isEmpty()")
+    public List<OpenDotaPlayerMatchCandidate> getAllModesPlayerMatches(@NonNull Long playerId, int limit) {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("players/{playerId}/matches")
+                        .queryParam("limit", limit)
+                        .queryParam("significant", 0)
+                        .queryParam("project", (Object[]) OVERVIEW_PROJECT)
+                        .build(playerId))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+    }
+
     public OpenDotaPlayerMatchCandidate getLatestWonMatch(@NonNull Long playerId) {
         List<OpenDotaPlayerMatchCandidate> matches = restClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -72,6 +92,14 @@ public class OpenDotaPlayerMatchDataService {
     public OpenDotaPlayerRatio getPlayerRatio(@NonNull Long playerId){
         return restClient.get()
                 .uri("players/{playerId}/wl",playerId)
+                .retrieve()
+                .body(OpenDotaPlayerRatio.class);
+    }
+
+    /** Unlike {@link #getPlayerRatio}, includes modes that OpenDota leaves out by default, such as Turbo. */
+    public OpenDotaPlayerRatio getAllModesPlayerRatio(@NonNull Long playerId){
+        return restClient.get()
+                .uri("players/{playerId}/wl?significant=0",playerId)
                 .retrieve()
                 .body(OpenDotaPlayerRatio.class);
     }

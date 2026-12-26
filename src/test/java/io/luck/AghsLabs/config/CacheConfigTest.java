@@ -17,7 +17,8 @@ class CacheConfigTest {
                 CacheConfig.MATCH_DETAILS,
                 CacheConfig.COMPARISON_OVERVIEWS,
                 CacheConfig.DEEP_COMPARISONS,
-                CacheConfig.FEATURED_PRO_PLAYERS
+                CacheConfig.FEATURED_PRO_PLAYERS,
+                CacheConfig.PLAYER_OVERVIEWS
         }) {
             var cache = manager.getCache(name);
             assertNotNull(cache, name);

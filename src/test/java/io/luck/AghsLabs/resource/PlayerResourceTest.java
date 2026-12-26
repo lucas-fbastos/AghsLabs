@@ -6,6 +6,7 @@ import io.luck.AghsLabs.providers.opendota.service.OpenDotaPlayerDataService;
 import io.luck.AghsLabs.repository.PatchRepository;
 import io.luck.AghsLabs.resource.exceptions.ResourceExceptionHandler;
 import io.luck.AghsLabs.service.HeroService;
+import io.luck.AghsLabs.service.PlayerOverviewService;
 import io.luck.AghsLabs.service.PlayerService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -61,7 +62,7 @@ class PlayerResourceTest {
                 .andRespond(response);
         var playerService = new PlayerService(mock(HeroService.class), mock(PatchRepository.class),
                 new OpenDotaPlayerDataService(builder.build()));
-        return MockMvcBuilders.standaloneSetup(new PlayerResource(playerService))
+        return MockMvcBuilders.standaloneSetup(new PlayerResource(playerService, mock(PlayerOverviewService.class)))
                 .setControllerAdvice(new ResourceExceptionHandler(List.of(new OpenDotaExceptionMapper())))
                 .build();
     }

@@ -1,9 +1,13 @@
 package io.luck.AghsLabs.resource;
 
+import io.luck.AghsLabs.exception.BadRequestException;
 import io.luck.AghsLabs.model.HeroStats;
+import io.luck.AghsLabs.model.dtos.PlayerOverviewDtos.PlayerOverview;
 import io.luck.AghsLabs.model.entity.Player;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaHeroStats;
+import io.luck.AghsLabs.service.PlayerOverviewService;
 import io.luck.AghsLabs.service.PlayerService;
+import io.luck.AghsLabs.service.PlayerStatsCalculator;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,10 +21,14 @@ import java.util.List;
 @RequestMapping("/player")
 public class PlayerResource {
 
-    private final PlayerService playerService;
+    public static final int MAX_MATCH_LIMIT = PlayerStatsCalculator.WINDOW_SIZE;
 
-    public PlayerResource(PlayerService playerService) {
+    private final PlayerService playerService;
+    private final PlayerOverviewService playerOverviewService;
+
+    public PlayerResource(PlayerService playerService, PlayerOverviewService playerOverviewService) {
         this.playerService = playerService;
+        this.playerOverviewService = playerOverviewService;
     }
 
     @GetMapping("/{playerId}")
@@ -31,6 +39,18 @@ public class PlayerResource {
         }else{
             return ResponseEntity.notFound().build();
         }
+    }
+
+    @GetMapping("/{playerId}/overview")
+    public PlayerOverview getPlayerOverview(@PathVariable Long playerId,
+                                            @RequestParam(defaultValue = "20") int matchLimit){
+        if (playerId <= 0) {
+            throw new BadRequestException("playerId must be positive");
+        }
+        if (matchLimit < 1 || matchLimit > MAX_MATCH_LIMIT) {
+            throw new BadRequestException("matchLimit must be between 1 and " + MAX_MATCH_LIMIT);
+        }
+        return playerOverviewService.getOverview(playerId, matchLimit);
     }
 
     @GetMapping("/{playerId}/heroes")

@@ -18,7 +18,7 @@ public class PlayerMapper {
                 .cheese(openDotaPlayer.profile().cheese())
                 .name(openDotaPlayer.profile().name())
                 .personaName(openDotaPlayer.profile().personaName())
-                .plus(openDotaPlayer.profile().plus())
+                .plus(Boolean.TRUE.equals(openDotaPlayer.profile().plus()))
                 .steamId(openDotaPlayer.profile().steamId())
                 .profileURL(openDotaPlayer.profile().profileUrl())
                 .locCountryCode(openDotaPlayer.profile().locCountryCode())

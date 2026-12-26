@@ -1,6 +1,7 @@
 package io.luck.AghsLabs.providers.opendota.service;
 
 import io.luck.AghsLabs.config.CacheConfig;
+import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerRatio;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.MediaType;
@@ -9,6 +10,7 @@ import org.springframework.web.client.RestClient;
 
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -23,6 +25,7 @@ class OpenDotaPlayerMatchDataServiceTest {
         server.expect(requestTo(allOf(
                         containsString("/players/42/matches"),
                         containsString("limit=3"),
+                        not(containsString("significant")),
                         containsString("project=match_id"),
                         containsString("project=item_0"))))
                 .andRespond(withSuccess("""
@@ -36,6 +39,47 @@ class OpenDotaPlayerMatchDataServiceTest {
         assertEquals(1, result.size());
         assertEquals(99L, result.getFirst().matchId());
         assertEquals(42L, result.getFirst().item0());
+        server.verify();
+    }
+
+    @Test
+    void allModesMatchesAskOpenDotaToIncludeTurbo() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://api.opendota.test/api/");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(allOf(
+                        containsString("/players/42/matches"),
+                        containsString("limit=100"),
+                        containsString("significant=0"),
+                        containsString("project=match_id"),
+                        containsString("project=radiant_win"),
+                        containsString("project=last_hits"),
+                        containsString("project=gold_per_min"),
+                        containsString("project=xp_per_min"))))
+                .andRespond(withSuccess("""
+                        [{"match_id":99,"player_slot":128,"radiant_win":false,"game_mode":23,"xp_per_min":700}]
+                        """, MediaType.APPLICATION_JSON));
+        var service = new OpenDotaPlayerMatchDataService(builder.build());
+
+        var result = service.getAllModesPlayerMatches(42L, 100);
+
+        assertEquals(23, result.getFirst().gameMode());
+        assertEquals(700, result.getFirst().xpPerMinute());
+        assertEquals(true, result.getFirst().playerWon());
+        server.verify();
+    }
+
+    @Test
+    void onlyTheAllModesRatioAsksOpenDotaToIncludeTurbo() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://api.opendota.test/api/");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://api.opendota.test/api/players/42/wl"))
+                .andRespond(withSuccess("{\"win\":1,\"lose\":2}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.opendota.test/api/players/42/wl?significant=0"))
+                .andRespond(withSuccess("{\"win\":3,\"lose\":4}", MediaType.APPLICATION_JSON));
+        var service = new OpenDotaPlayerMatchDataService(builder.build());
+
+        assertEquals(new OpenDotaPlayerRatio("1", "2"), service.getPlayerRatio(42L));
+        assertEquals(new OpenDotaPlayerRatio("3", "4"), service.getAllModesPlayerRatio(42L));
         server.verify();
     }
 
