@@ -1,13 +1,13 @@
 package io.luck.AghsLabs.config;
 
-import io.luck.AghsLabs.exception.ExternalApiException;
+import io.luck.AghsLabs.providers.opendota.exception.OpenDotaException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.web.client.RestClient;
 
-import java.util.logging.Logger;
+import java.io.IOException;
 
 @Configuration
 public class WebClientConfig {
@@ -20,24 +20,25 @@ public class WebClientConfig {
 
     @Bean
     public RestClient restClient() {
+        return openDotaClientBuilder(apiUrl).build();
+    }
+
+    /** Turns every OpenDota failure into an {@link OpenDotaException}, so data services need no try/catch. */
+    public static RestClient.Builder openDotaClientBuilder(String apiUrl) {
         return RestClient.builder()
                 .baseUrl(apiUrl)
-                .defaultStatusHandler(HttpStatusCode::is4xxClientError, (request, response) -> {
-                    Logger.getLogger(WebClientConfig.class.getName())
-                            .warning("Client error - URL: " + request.getURI() +
-                                    " - Status: " + response.getStatusCode());
-                    throw new ExternalApiException(
-                            "OpenDota rejected request with status " + response.getStatusCode());
+                .requestInterceptor((request, body, execution) -> {
+                    try {
+                        return execution.execute(request, body);
+                    } catch (IOException exception) {
+                        throw new OpenDotaException("OpenDota could not be reached: "
+                                + request.getMethod() + " " + request.getURI(), exception);
+                    }
                 })
-                .defaultStatusHandler(HttpStatusCode::is5xxServerError, (request, response) -> {
-                    Logger.getLogger(WebClientConfig.class.getName())
-                            .severe("Server error - URL: " + request.getURI() +
-                                    " - Status: " + response.getStatusCode());
-                    throw new ExternalApiException(
-                            "OpenDota failed with status " + response.getStatusCode()
-                    );
-                })
-                .build();
+                .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> {
+                    throw new OpenDotaException("OpenDota answered " + response.getStatusCode() + ": "
+                            + request.getMethod() + " " + request.getURI(), response.getStatusCode());
+                });
     }
 
 }

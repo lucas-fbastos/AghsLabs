@@ -4,14 +4,12 @@ import io.luck.AghsLabs.config.CacheConfig;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaHeroStats;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerSearchResult;
-import io.luck.AghsLabs.exception.ExternalApiException;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 
@@ -36,14 +34,10 @@ public class OpenDotaPlayerDataService {
     @Cacheable(cacheNames = CacheConfig.PLAYER_SEARCH, key = "#query.toLowerCase()",
             unless = "#result == null || #result.isEmpty()")
     public List<OpenDotaPlayerSearchResult> searchPlayers(@NonNull String query) {
-        try {
-            return restClient.get()
-                    .uri(uriBuilder -> uriBuilder.path("search").queryParam("q", query).build())
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
-        } catch (RestClientException exception) {
-            throw new ExternalApiException("OpenDota player search is currently unavailable", exception);
-        }
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder.path("search").queryParam("q", query).build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
     }
 
 

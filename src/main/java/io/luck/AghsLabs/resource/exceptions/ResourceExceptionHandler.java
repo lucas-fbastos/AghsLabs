@@ -2,22 +2,56 @@ package io.luck.AghsLabs.resource.exceptions;
 
 
 import io.luck.AghsLabs.exception.ExternalApiException;
+import io.luck.AghsLabs.exception.ExternalApiExceptionMapper;
+import io.luck.AghsLabs.exception.ExternalApiExceptionMapper.MappedError;
 import io.luck.AghsLabs.exception.BadRequestException;
 import io.luck.AghsLabs.exception.ResourceNotFoundException;
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.client.RestClientException;
+
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @ControllerAdvice
 public class ResourceExceptionHandler {
 
+    private static final Logger LOGGER = Logger.getLogger(ResourceExceptionHandler.class.getName());
+    private static final MappedError PROVIDER_UNAVAILABLE =
+            new MappedError(HttpStatus.BAD_GATEWAY, "An external service is currently unavailable");
+
+    private final List<ExternalApiExceptionMapper> externalApiExceptionMappers;
+
+    public ResourceExceptionHandler(List<ExternalApiExceptionMapper> externalApiExceptionMappers) {
+        this.externalApiExceptionMappers = externalApiExceptionMappers;
+    }
+
     @ExceptionHandler(ExternalApiException.class)
-    public ResponseEntity<StandardError> externalApiError(ExternalApiException e, HttpServletRequest req){
-        StandardError error = new StandardError(HttpStatus.BAD_GATEWAY.value(),e.getMessage(),System.currentTimeMillis());
-        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(error);
+    public ResponseEntity<StandardError> externalApiError(ExternalApiException e){
+        MappedError mapped = externalApiExceptionMappers.stream()
+                .filter(mapper -> mapper.supports(e))
+                .findFirst()
+                .map(mapper -> mapper.map(e))
+                .orElse(PROVIDER_UNAVAILABLE);
+        return externalError(mapped, e);
+    }
+
+    // For example, a provider response that could not be read.
+    @ExceptionHandler(RestClientException.class)
+    public ResponseEntity<StandardError> restClientError(RestClientException e){
+        return externalError(PROVIDER_UNAVAILABLE, e);
+    }
+
+    private ResponseEntity<StandardError> externalError(MappedError mapped, RuntimeException e) {
+        // The provider details stay in the log; clients only get the mapped message.
+        if (mapped.status().is5xxServerError()) LOGGER.log(Level.SEVERE, e.getMessage(), e);
+        else LOGGER.warning(e.getMessage());
+        StandardError error = new StandardError(mapped.status().value(), mapped.message(), System.currentTimeMillis());
+        return ResponseEntity.status(mapped.status()).body(error);
     }
 
     @ExceptionHandler(BadRequestException.class)

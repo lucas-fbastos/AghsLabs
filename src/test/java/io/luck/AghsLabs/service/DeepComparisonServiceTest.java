@@ -9,6 +9,7 @@ import io.luck.AghsLabs.providers.opendota.service.OpenDotaPlayerMatchDataServic
 import io.luck.AghsLabs.repository.AbilityRepository;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,6 +40,8 @@ class DeepComparisonServiceTest {
         assertFalse(result.cacheable());
         assertTrue(result.availabilityWarnings().contains("LEFT_MATCH_NOT_PARSED"));
         assertTrue(result.availabilityWarnings().contains("RIGHT_FARM_TIMELINE_UNAVAILABLE"));
+        assertTrue(result.availabilityWarnings().contains("LEFT_TEAMFIGHTS_UNAVAILABLE"));
+        assertEquals(new HashSet<>(result.availabilityWarnings()).size(), result.availabilityWarnings().size());
         assertTrue(result.farmCheckpoints().isEmpty());
         assertTrue(result.abilityComparison().leftOrder().isEmpty());
     }

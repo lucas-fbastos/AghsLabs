@@ -12,7 +12,7 @@ import java.util.List;
 @Repository
 public interface ProPlayerRepository extends JpaRepository<ProPlayer,Long> {
 
-    List<ProPlayer> findByPlayerRoleOrderByLastLoginDescAccountIdAsc(
+    List<ProPlayer> findByPlayerRoleOrderByLastLoginDesc(
             Integer playerRole,
             Pageable pageable
     );

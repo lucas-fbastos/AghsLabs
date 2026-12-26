@@ -1,7 +1,6 @@
 package io.luck.AghsLabs.providers.opendota.service;
 
 import io.luck.AghsLabs.config.CacheConfig;
-import io.luck.AghsLabs.exception.ExternalApiException;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchCandidate;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatch;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchDetails;
@@ -11,7 +10,6 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 
@@ -48,35 +46,27 @@ public class OpenDotaPlayerMatchDataService {
     @Cacheable(cacheNames = CacheConfig.PLAYER_MATCH_CANDIDATES,
             key = "#playerId + ':' + #limit", unless = "#result == null || #result.isEmpty()")
     public List<OpenDotaPlayerMatchCandidate> getPlayerMatches(@NonNull Long playerId, int limit) {
-        try {
-            return restClient.get()
-                    .uri(uriBuilder -> uriBuilder
-                            .path("players/{playerId}/matches")
-                            .queryParam("limit", limit)
-                            .queryParam("project", (Object[]) COMPARISON_PROJECT)
-                            .build(playerId))
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
-        } catch (RestClientException exception) {
-            throw new ExternalApiException("Unable to load OpenDota matches for player " + playerId, exception);
-        }
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("players/{playerId}/matches")
+                        .queryParam("limit", limit)
+                        .queryParam("project", (Object[]) COMPARISON_PROJECT)
+                        .build(playerId))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
     }
 
     public OpenDotaPlayerMatchCandidate getLatestWonMatch(@NonNull Long playerId) {
-        try {
-            List<OpenDotaPlayerMatchCandidate> matches = restClient.get()
-                    .uri(uriBuilder -> uriBuilder
-                            .path("players/{playerId}/matches")
-                            .queryParam("win", 1)
-                            .queryParam("limit", 1)
-                            .queryParam("project", (Object[]) FEATURED_WIN_PROJECT)
-                            .build(playerId))
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
-            return matches == null || matches.isEmpty() ? null : matches.getFirst();
-        } catch (RestClientException exception) {
-            throw new ExternalApiException("Unable to load a recent win for player " + playerId, exception);
-        }
+        List<OpenDotaPlayerMatchCandidate> matches = restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("players/{playerId}/matches")
+                        .queryParam("win", 1)
+                        .queryParam("limit", 1)
+                        .queryParam("project", (Object[]) FEATURED_WIN_PROJECT)
+                        .build(playerId))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+        return matches == null || matches.isEmpty() ? null : matches.getFirst();
     }
 
     public OpenDotaPlayerRatio getPlayerRatio(@NonNull Long playerId){
@@ -89,13 +79,9 @@ public class OpenDotaPlayerMatchDataService {
     @Cacheable(cacheNames = CacheConfig.MATCH_DETAILS, key = "#matchId",
             unless = "#result == null || #result.players() == null")
     public OpenDotaPlayerMatchDetails getMatchDetails(@NonNull Long matchId){
-        try {
-            return restClient.get()
-                    .uri("matches/{matchId}", matchId)
-                    .retrieve()
-                    .body(OpenDotaPlayerMatchDetails.class);
-        } catch (RestClientException exception) {
-            throw new ExternalApiException("Unable to load OpenDota match " + matchId, exception);
-        }
+        return restClient.get()
+                .uri("matches/{matchId}", matchId)
+                .retrieve()
+                .body(OpenDotaPlayerMatchDetails.class);
     }
 }

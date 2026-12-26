@@ -78,7 +78,7 @@ public class FeaturedProPlayerService {
 
         for (ProPlayerRole role : ProPlayerRole.values()) {
             List<ProPlayer> candidates = proPlayerRepository
-                    .findByPlayerRoleOrderByLastLoginDescAccountIdAsc(role.getValue(), candidatePage);
+                    .findByPlayerRoleOrderByLastLoginDesc(role.getValue(), candidatePage);
             for (ProPlayer player : candidates) {
                 if (player.getAccountId() == null || selectedAccountIds.contains(player.getAccountId())) continue;
                 OpenDotaPlayerMatchCandidate match;

@@ -45,7 +45,7 @@ class FeaturedProPlayerServiceTest {
                 102L, 12L
         );
         for (var entry : playersByRole.entrySet()) {
-            when(repository.findByPlayerRoleOrderByLastLoginDescAccountIdAsc(
+            when(repository.findByPlayerRoleOrderByLastLoginDesc(
                     org.mockito.ArgumentMatchers.eq(entry.getKey()), any(Pageable.class)
             )).thenReturn(List.of(entry.getValue()));
             when(matchDataService.getLatestWonMatch(entry.getValue().getAccountId()))
@@ -75,7 +75,7 @@ class FeaturedProPlayerServiceTest {
         var heroService = mock(HeroService.class);
         ProPlayer unavailable = player(1L, 1);
         ProPlayer selected = player(2L, 1);
-        when(repository.findByPlayerRoleOrderByLastLoginDescAccountIdAsc(
+        when(repository.findByPlayerRoleOrderByLastLoginDesc(
                 org.mockito.ArgumentMatchers.eq(1), any(Pageable.class)
         )).thenReturn(List.of(unavailable, selected));
         when(matchDataService.getLatestWonMatch(1L))
@@ -107,7 +107,7 @@ class FeaturedProPlayerServiceTest {
         var matchDataService = mock(OpenDotaPlayerMatchDataService.class);
         var heroService = mock(HeroService.class);
         ProPlayer selected = player(101L, 1);
-        when(repository.findByPlayerRoleOrderByLastLoginDescAccountIdAsc(
+        when(repository.findByPlayerRoleOrderByLastLoginDesc(
                 org.mockito.ArgumentMatchers.eq(1), any(Pageable.class)
         )).thenReturn(List.of(selected));
         when(matchDataService.getLatestWonMatch(101L)).thenReturn(wonMatch(1001L, 11L));
@@ -126,7 +126,7 @@ class FeaturedProPlayerServiceTest {
             FeaturedProPlayersResponse second = service.getFeaturedPlayers();
 
             assertEquals(first, second);
-            verify(repository, times(1)).findByPlayerRoleOrderByLastLoginDescAccountIdAsc(
+            verify(repository, times(1)).findByPlayerRoleOrderByLastLoginDesc(
                     org.mockito.ArgumentMatchers.eq(1), any(Pageable.class)
             );
             verify(matchDataService, times(1)).getLatestWonMatch(101L);

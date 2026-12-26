@@ -1,6 +1,7 @@
 package io.luck.AghsLabs.service;
 
 
+import io.luck.AghsLabs.exception.ResourceNotFoundException;
 import io.luck.AghsLabs.model.entity.Hero;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaHeroStats;
 import io.luck.AghsLabs.mapper.PlayerMapper;
@@ -38,6 +39,9 @@ public class PlayerService {
 
     public Player getPlayerById(@NonNull Long playerId){
         var openDotaPlayer = openDotaPlayerDataService.getById(playerId);
+        if (openDotaPlayer == null || openDotaPlayer.profile() == null) {
+            throw new ResourceNotFoundException("Player " + playerId + " was not found");
+        }
         return PlayerMapper.toPlayer(openDotaPlayer);
     }
 

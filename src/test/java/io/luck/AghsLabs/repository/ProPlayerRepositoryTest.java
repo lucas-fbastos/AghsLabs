@@ -83,7 +83,7 @@ class ProPlayerRepositoryTest {
                 featuredPlayer(5L, null, "2026-05-01T00:00:00Z")
         ));
 
-        var results = proPlayerRepository.findByPlayerRoleOrderByLastLoginDescAccountIdAsc(
+        var results = proPlayerRepository.findByPlayerRoleOrderByLastLoginDesc(
                 1, PageRequest.of(0, 2)
         );
 

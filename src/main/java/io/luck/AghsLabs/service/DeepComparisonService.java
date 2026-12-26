@@ -95,11 +95,6 @@ public class DeepComparisonService {
                 rightTeamFights.partial()
         );
 
-        if (!leftTeamFights.available()) warnings.add("LEFT_TEAMFIGHTS_UNAVAILABLE");
-        if (!rightTeamFights.available()) warnings.add("RIGHT_TEAMFIGHTS_UNAVAILABLE");
-        if (leftTeamFights.partial()) warnings.add("LEFT_TEAMFIGHT_PLAYER_DATA_PARTIAL");
-        if (rightTeamFights.partial()) warnings.add("RIGHT_TEAMFIGHT_PLAYER_DATA_PARTIAL");
-
         Set<Long> itemIds = java.util.stream.Stream.concat(
                         left.player().getItems().stream(), right.player().getItems().stream())
                 .filter(id -> id != null && id > 0)
