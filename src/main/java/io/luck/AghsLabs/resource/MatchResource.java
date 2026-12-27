@@ -1,11 +1,13 @@
 package io.luck.AghsLabs.resource;
 
 import io.luck.AghsLabs.model.*;
+import io.luck.AghsLabs.model.dtos.MatchRequestStatusResponse;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerRatio;
 import io.luck.AghsLabs.service.MatchService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -50,6 +52,17 @@ public class MatchResource {
     public ResponseEntity<MatchWards> getMatchWards(@PathVariable long id) {
         MatchWards wards = this.matchService.getMatchWards(id);
         return wards != null ? ResponseEntity.ok(wards) : ResponseEntity.notFound().build();
+    }
+
+    @PostMapping("/matches/{matchId}/request")
+    public ResponseEntity<Void> requestMatch(@PathVariable long matchId) {
+        this.matchService.requestMatch(matchId);
+        return ResponseEntity.accepted().build();
+    }
+
+    @GetMapping("/matches/{matchId}/request")
+    public MatchRequestStatusResponse getMatchRequestStatus(@PathVariable long matchId) {
+        return this.matchService.getMatchRequestStatus(matchId);
     }
 
     @GetMapping("/matches/live")

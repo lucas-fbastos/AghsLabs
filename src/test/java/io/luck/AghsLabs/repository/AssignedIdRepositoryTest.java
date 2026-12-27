@@ -51,6 +51,8 @@ class AssignedIdRepositoryTest {
     @Autowired
     private ProPlayerRepository proPlayerRepository;
     @Autowired
+    private MatchRequestRepository matchRequestRepository;
+    @Autowired
     private RoleRepository roleRepository;
     @Autowired
     private ItemAttributeRepository itemAttributeRepository;
@@ -69,6 +71,9 @@ class AssignedIdRepositoryTest {
         ));
         assertInsertWithoutLookups(playerRepository, List.of(
                 Player.builder().accountId(1L).build(), Player.builder().accountId(2L).build()
+        ));
+        assertInsertWithoutLookups(matchRequestRepository, List.of(
+                new MatchRequest(1L, 10L), new MatchRequest(2L, 20L)
         ));
         var firstPro = new ProPlayer();
         firstPro.setAccountId(3L);

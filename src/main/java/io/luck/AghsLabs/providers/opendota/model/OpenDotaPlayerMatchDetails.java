@@ -66,4 +66,12 @@ public record OpenDotaPlayerMatchDetails(
         @JsonProperty("my_word_counts") Map<String, Long> myWordCounts,
         @JsonProperty("throw") Integer throwAmount,
         Integer loss
-) {}
+) {
+
+    public boolean isParsed() {
+        if (odData != null && odData.hasParsed() != null) {
+            return odData.hasParsed();
+        }
+        return version != null;
+    }
+}

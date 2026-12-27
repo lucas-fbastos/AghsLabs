@@ -7,6 +7,7 @@ import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchDetails;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerRatio;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -107,6 +108,17 @@ public class OpenDotaPlayerMatchDataService {
     @Cacheable(cacheNames = CacheConfig.MATCH_DETAILS, key = "#matchId",
             unless = "#result == null || #result.players() == null")
     public OpenDotaPlayerMatchDetails getMatchDetails(@NonNull Long matchId){
+        return fetchMatchDetails(matchId);
+    }
+
+    /** Skips the cached details and replaces them, for a match that may have been parsed since. */
+    @CachePut(cacheNames = CacheConfig.MATCH_DETAILS, key = "#matchId",
+            unless = "#result == null || #result.players() == null")
+    public OpenDotaPlayerMatchDetails refreshMatchDetails(@NonNull Long matchId){
+        return fetchMatchDetails(matchId);
+    }
+
+    private OpenDotaPlayerMatchDetails fetchMatchDetails(Long matchId){
         return restClient.get()
                 .uri("matches/{matchId}", matchId)
                 .retrieve()

@@ -21,3 +21,11 @@ Accept: application/json
 ### Get live matches
 GET {{baseUrl}}/matches/live?limit=10
 Accept: application/json
+
+### Request a full match parse
+POST {{baseUrl}}/matches/{{matchId}}/request
+Accept: application/json
+
+### Get parse request status
+GET {{baseUrl}}/matches/{{matchId}}/request
+Accept: application/json

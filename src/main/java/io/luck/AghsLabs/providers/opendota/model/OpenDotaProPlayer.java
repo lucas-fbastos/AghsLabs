@@ -26,6 +26,9 @@ public record OpenDotaProPlayer(
         @JsonProperty("last_login")
         String lastLogin,
 
+        @JsonProperty("last_match_time")
+        String lastMatchTime,
+
         @JsonProperty("full_history_time")
         String fullHistoryTime,
 

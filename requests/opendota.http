@@ -2,6 +2,7 @@
 @playerId = 94054712
 @patchId = 0
 @matchId = 9037980041
+@jobId = 1
 
 ### Get all heroes
 GET {{baseUrl}}/constants/heroes
@@ -41,4 +42,12 @@ Accept: application/json
 
 ### Get live games
 GET {{baseUrl}}/live
+Accept: application/json
+
+### Request a full match parse
+POST {{baseUrl}}/request/{{matchId}}
+Accept: application/json
+
+### Get parse request status (null once the job is finished)
+GET {{baseUrl}}/request/{{jobId}}
 Accept: application/json

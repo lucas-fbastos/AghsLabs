@@ -69,8 +69,8 @@ public class DeepComparisonService {
         boolean sameHero = left.player().heroId() != null
                 && left.player().heroId().equals(right.player().heroId());
 
-        boolean leftParsed  = isParsed(leftDetails);
-        boolean rightParsed = isParsed(rightDetails);
+        boolean leftParsed  = leftDetails.isParsed();
+        boolean rightParsed = rightDetails.isParsed();
         boolean leftFarmAvailable = hasFarmTimeline(left.player());
         boolean rightFarmAvailable = hasFarmTimeline(right.player());
         boolean leftPurchasesAvailable = left.player().purchaseLog() != null;
@@ -221,13 +221,6 @@ public class DeepComparisonService {
         }
         throw new BadRequestException("Player " + playerId + " with slot " + playerSlot
                 + " did not participate in the " + side + " match");
-    }
-
-    private boolean isParsed(OpenDotaPlayerMatchDetails details) {
-        if (details.odData() != null && details.odData().hasParsed() != null) {
-            return details.odData().hasParsed();
-        }
-        return details.version() != null;
     }
 
     private DeepPlayerSummary playerSummary(Long playerId, OpenDotaPlayerMatchDetails details,

@@ -194,7 +194,7 @@ public class PlayerStatsCalculator {
                                 Map<Long, Hero> heroesById) {
         return matches.stream()
                 .filter(eligible)
-                .reduce((best, match) -> order.compare(match, best) > 0 ? match : best)
+                .reduce(order::max)
                 .map(match -> new RecordEntry(value.apply(match), false, toRecordMatch(match, heroesById)))
                 .orElse(null);
     }

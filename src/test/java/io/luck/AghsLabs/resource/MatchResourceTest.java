@@ -1,8 +1,10 @@
 package io.luck.AghsLabs.resource;
 
+import io.luck.AghsLabs.model.Enums.MatchRequestStatus;
 import io.luck.AghsLabs.model.Match;
 import io.luck.AghsLabs.model.MatchChat;
 import io.luck.AghsLabs.model.MatchWards;
+import io.luck.AghsLabs.model.dtos.MatchRequestStatusResponse;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerRatio;
 import io.luck.AghsLabs.service.MatchService;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class MatchResourceTest {
@@ -78,6 +82,31 @@ class MatchResourceTest {
 
         mvc.perform(get("/match/123/chat")).andExpect(status().isNotFound());
         verify(service).getMatchChat(123L);
+    }
+
+    @Test
+    void requestingAMatchReturnsOnlyTheStatus() throws Exception {
+        var service = mock(MatchService.class);
+        var mvc = MockMvcBuilders.standaloneSetup(new MatchResource(service)).build();
+
+        mvc.perform(post("/matches/123/request"))
+                .andExpect(status().isAccepted())
+                .andExpect(content().string(""));
+        verify(service).requestMatch(123L);
+    }
+
+    @Test
+    void requestStatusIsReturnedByMatch() throws Exception {
+        var service = mock(MatchService.class);
+        when(service.getMatchRequestStatus(123L))
+                .thenReturn(new MatchRequestStatusResponse(123L, MatchRequestStatus.PENDING));
+        var mvc = MockMvcBuilders.standaloneSetup(new MatchResource(service)).build();
+
+        var body = mvc.perform(get("/matches/123/request"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var jsonMapper = JsonMapper.builder().build();
+        assertEquals(jsonMapper.readTree("{\"matchId\":123,\"status\":\"PENDING\"}"), jsonMapper.readTree(body));
     }
 
     @Test

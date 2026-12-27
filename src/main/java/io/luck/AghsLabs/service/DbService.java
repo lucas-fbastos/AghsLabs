@@ -13,6 +13,9 @@ import io.luck.AghsLabs.providers.opendota.service.OpenDotaPatchDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaProPlayerDataService;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +39,7 @@ public class DbService {
     private final OpenDotaAbilityDataService openDotaAbilityDataService;
 
     private static final String[] ROLES = {"Carry", "Nuker", "Initiator", "Disabler", "Support", "Escape", "Durable", "Pusher"};
+    private static final int PRO_PLAYER_ACTIVE_MONTHS = 3;
 
     public DbService(
             HeroRepository heroRepository,
@@ -81,12 +85,20 @@ public class DbService {
 
 
 
+    /** Seeds only locked pro players with a match in the last {@value #PRO_PLAYER_ACTIVE_MONTHS} months. */
     public void seedProPlayers() {
+        Instant activeSince = OffsetDateTime.now(ZoneOffset.UTC).minusMonths(PRO_PLAYER_ACTIVE_MONTHS).toInstant();
         List<ProPlayer> proPlayersToPersist = openDotaProPlayerDataService.getProPlayers()
                 .stream()
+                .filter(player -> Boolean.TRUE.equals(player.isPro()) && Boolean.TRUE.equals(player.isLocked()))
+                .filter(player -> hasPlayedSince(player, activeSince))
                 .map(this::toProPlayerEntity)
                 .toList();
         this.proPlayerRepository.saveAll(proPlayersToPersist);
+    }
+
+    private boolean hasPlayedSince(OpenDotaProPlayer player, Instant activeSince) {
+        return player.lastMatchTime() != null && !Instant.parse(player.lastMatchTime()).isBefore(activeSince);
     }
 
     private ProPlayer toProPlayerEntity(OpenDotaProPlayer player) {
@@ -109,6 +121,7 @@ public class DbService {
                 .teamId(player.teamId())
                 .isLocked(player.isLocked())
                 .lockedUntil(player.lockedUntil())
+                .lastMatchTime(player.lastMatchTime())
                 .build();
     }
 

@@ -22,5 +22,5 @@ public class ProPlayer extends Player{
     private Long teamId;
     private Boolean isLocked;
     private Long lockedUntil;
-
+    private String lastMatchTime;
 }

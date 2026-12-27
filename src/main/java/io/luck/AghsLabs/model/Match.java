@@ -2,6 +2,7 @@ package io.luck.AghsLabs.model;
 
 import io.luck.AghsLabs.model.Enums.GameMode;
 import io.luck.AghsLabs.model.MatchDetailsData.*;
+import io.luck.AghsLabs.model.dtos.MatchInsights;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
@@ -74,4 +75,5 @@ public class Match {
     private Integer loss;
     private Set<MatchPlayer> radiantTeam;
     private Set<MatchPlayer> direTeam;
+    private MatchInsights insights;
 }
