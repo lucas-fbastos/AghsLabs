@@ -26,6 +26,11 @@ Dota data uses this tech listed bellow:
    [Spring Boot]: <https://spring.io/projects/spring-boot>
    [Spring Data]: <https://spring.io/projects/spring-data>
 
+## Set up locally
+
+Copy `.env.example` to `.env`, and `docker/pgsql/.env.example` to `docker/pgsql/.env` if you use that setup.
+Use the same `APP_DB_PASSWORD` in both. It only takes effect when the database volume is first created.
+
 ## Browse the database with pgAdmin
 
 Start either Compose setup from its directory:
@@ -44,4 +49,12 @@ and username from `POSTGRES_DB` and `POSTGRES_USER`, and password from
 pgAdmin keeps its settings in a Docker volume. Run one Compose setup at a time,
 since both use ports 5050 and 5432.
 
-  
+## Deploy
+
+The API runs on DigitalOcean App Platform (`.do/app.yaml`) with the `prod` profile and a Supabase database.
+Production never changes the schema. When an entity changes:
+
+1. Back up the database.
+2. Compare it with `supabase/expected-schema.sql` and add what is missing.
+3. Run `supabase/enable-rls.sql`, which keeps the tables out of Supabase's Data API.
+4. Deploy.
