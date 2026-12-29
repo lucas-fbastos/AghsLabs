@@ -17,6 +17,9 @@ public interface ProPlayerRepository extends JpaRepository<ProPlayer,Long> {
             Pageable pageable
     );
 
+    /** Best leaderboard rank first. Players without a rank are left out. */
+    List<ProPlayer> findByLeaderboardRankNotNullOrderByLeaderboardRankAscAccountIdAsc();
+
     @Query("""
             SELECT pro
             FROM ProPlayer pro

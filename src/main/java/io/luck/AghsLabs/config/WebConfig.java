@@ -11,6 +11,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/**");
+        // Without a list, only GET, HEAD and POST are allowed.
+        registry.addMapping("/**").allowedMethods("GET", "HEAD", "POST", "DELETE");
     }
 }

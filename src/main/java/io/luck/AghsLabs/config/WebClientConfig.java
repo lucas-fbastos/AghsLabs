@@ -1,6 +1,7 @@
 package io.luck.AghsLabs.config;
 
 import io.luck.AghsLabs.providers.opendota.exception.OpenDotaException;
+import io.luck.AghsLabs.providers.opendota.service.OpenDotaQuota;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,8 +20,14 @@ public class WebClientConfig {
     }
 
     @Bean
-    public RestClient restClient() {
-        return openDotaClientBuilder(apiUrl).build();
+    public RestClient restClient(OpenDotaQuota quota) {
+        return openDotaClientBuilder(apiUrl)
+                .requestInterceptor((request, body, execution) -> {
+                    var response = execution.execute(request, body);
+                    quota.record(response.getHeaders());
+                    return response;
+                })
+                .build();
     }
 
     /** Turns every OpenDota failure into an {@link OpenDotaException}, so data services need no try/catch. */
@@ -35,6 +42,7 @@ public class WebClientConfig {
                                 + request.getMethod() + " " + request.getURI(), exception);
                     }
                 })
+                .requestInterceptor(new ProviderLoggingInterceptor("OpenDota"))
                 .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> {
                     throw new OpenDotaException("OpenDota answered " + response.getStatusCode() + ": "
                             + request.getMethod() + " " + request.getURI(), response.getStatusCode());
