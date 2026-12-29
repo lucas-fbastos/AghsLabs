@@ -1,4 +1,4 @@
-package io.luck.AghsLabs.mapper;
+package io.luck.AghsLabs.model.mapper;
 
 import io.luck.AghsLabs.model.Enums.Faction;
 import io.luck.AghsLabs.model.LiveMatch;

@@ -13,6 +13,3 @@ spring:
         default_schema: public
         format_sql: true
     show-sql: true
-  devtools:
-    remote:
-      secret: "1234"

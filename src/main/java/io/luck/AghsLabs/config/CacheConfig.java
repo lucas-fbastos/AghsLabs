@@ -33,7 +33,8 @@ public class CacheConfig {
                 .expireAfterWrite(Duration.ofMinutes(10))
                 .build());
         manager.registerCustomCache(MATCH_DETAILS, Caffeine.newBuilder()
-                .maximumSize(5_000)
+                // Parsed matches are large, and production has about 1 GB of memory.
+                .maximumSize(300)
                 .expireAfterWrite(Duration.ofHours(12))
                 .build());
         manager.registerCustomCache(COMPARISON_OVERVIEWS, Caffeine.newBuilder()

@@ -48,3 +48,8 @@ pro-match-engine:
   # Calls left for the users of the app; the engine waits or stops below these.
   reserved-per-minute: 25
   reserved-per-day: 1000
+
+app:
+  cors:
+    # Comma-separated. The Vite dev server proxies /api, so it only needs this when called directly.
+    allowed-origins: http://localhost:5173

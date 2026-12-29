@@ -4,7 +4,7 @@ package io.luck.AghsLabs.service;
 import io.luck.AghsLabs.exception.ResourceNotFoundException;
 import io.luck.AghsLabs.model.entity.Hero;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaHeroStats;
-import io.luck.AghsLabs.mapper.PlayerMapper;
+import io.luck.AghsLabs.model.mapper.PlayerMapper;
 import io.luck.AghsLabs.model.HeroStats;
 import io.luck.AghsLabs.model.entity.Patch;
 import io.luck.AghsLabs.model.entity.Player;

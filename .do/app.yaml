@@ -1,0 +1,29 @@
+# DigitalOcean App Platform. Set the values marked EDIT in the dashboard; do not commit secrets here.
+name: aghs-labs-api
+services:
+  - name: api
+    github:
+      repo: lucas-fbastos/AghsLabs
+      branch: master
+      deploy_on_push: true
+    dockerfile_path: Dockerfile
+    http_port: 8080
+    # Keep one instance: caches and the pro match collector live inside the app.
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb
+    # Without an http_path this only checks that the port is open.
+    health_check:
+      initial_delay_seconds: 40
+    envs:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: APP_CORS_ALLOWED_ORIGINS
+        value: EDIT # https://your-domain
+      # Supabase session pooler, port 5432. Port 6543 breaks Hibernate's prepared statements.
+      - key: SPRING_DATASOURCE_URL
+        value: EDIT # jdbc:postgresql://<pooler host>:5432/postgres?sslmode=require
+      - key: SPRING_DATASOURCE_USERNAME
+        value: EDIT # postgres.<project ref>
+      - key: SPRING_DATASOURCE_PASSWORD
+        type: SECRET
+        value: EDIT

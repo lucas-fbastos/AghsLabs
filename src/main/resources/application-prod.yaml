@@ -4,12 +4,20 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
     jdbc-url: ${spring.datasource.url}
+    hikari:
+      maximum-pool-size: 10
   sql:
     init:
       platform: postgres
   jpa:
+    hibernate:
+      # Schema changes are applied by hand; the app only checks them.
+      ddl-auto: validate
     properties:
       hibernate:
         default_schema: public
-        format_sql: true
-    show-sql: true
+    show-sql: false
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS}

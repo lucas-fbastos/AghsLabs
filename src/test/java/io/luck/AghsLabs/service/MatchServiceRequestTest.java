@@ -2,7 +2,6 @@ package io.luck.AghsLabs.service;
 
 import io.luck.AghsLabs.exception.BadRequestException;
 import io.luck.AghsLabs.exception.ResourceNotFoundException;
-import io.luck.AghsLabs.mapper.MatchDetailsMapper;
 import io.luck.AghsLabs.model.Enums.MatchRequestStatus;
 import io.luck.AghsLabs.model.entity.MatchRequest;
 import io.luck.AghsLabs.providers.opendota.exception.OpenDotaException;
@@ -34,7 +33,7 @@ class MatchServiceRequestTest {
     private final OpenDotaMatchRequestDataService requests = mock(OpenDotaMatchRequestDataService.class);
     private final MatchRequestRepository repository = mock(MatchRequestRepository.class);
     private final MatchService service = new MatchService(mock(HeroService.class), mock(HeroRepository.class),
-            mock(ItemService.class), mock(MatchDetailsMapper.class), mock(MatchInsightsCalculator.class),
+            mock(ItemService.class), mock(MatchInsightsCalculator.class),
             matches, mock(OpenDotaLiveDataService.class), requests, repository);
 
     @Test

@@ -1,16 +1,17 @@
-package io.luck.AghsLabs.mapper;
+package io.luck.AghsLabs.model.mapper;
 
 import io.luck.AghsLabs.model.MatchPlayer;
 import io.luck.AghsLabs.model.entity.Hero;
 import io.luck.AghsLabs.model.entity.Item;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchPlayer;
-import org.springframework.stereotype.Component;
 import java.util.*;
 
-@Component
-public class MatchPlayerMapper {
-    public Set<MatchPlayer> convert(Collection<OpenDotaMatchPlayer> source,
-                                    Map<Long, Hero> heroesById, Map<Long, Item> itemsById) {
+public final class MatchPlayerMapper {
+
+    private MatchPlayerMapper() {}
+
+    public static Set<MatchPlayer> convert(Collection<OpenDotaMatchPlayer> source,
+                                           Map<Long, Hero> heroesById, Map<Long, Item> itemsById) {
         Set<MatchPlayer> result = new LinkedHashSet<>();
         if (source == null) return result;
         for (var player : source) {

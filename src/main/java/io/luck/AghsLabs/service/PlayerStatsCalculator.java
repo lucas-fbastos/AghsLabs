@@ -1,13 +1,13 @@
 package io.luck.AghsLabs.service;
 
-import io.luck.AghsLabs.model.Enums.GameMode;
+import io.luck.AghsLabs.core.analyzer.MatchStats;
 import io.luck.AghsLabs.model.dtos.PlayerOverviewDtos.*;
 import io.luck.AghsLabs.model.entity.Hero;
+import io.luck.AghsLabs.model.mapper.HeroMapper;
+import io.luck.AghsLabs.model.mapper.PlayerMatchMapper;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchCandidate;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -60,7 +60,7 @@ public class PlayerStatsCalculator {
 
         Map<Long, Streak> heroStreaksByMatchId = new HashMap<>();
         List<HeroTotals> heroes = decided.stream()
-                .filter(match -> hasHero(match.heroId()))
+                .filter(match -> HeroMapper.isPicked(match.heroId()))
                 .collect(Collectors.groupingBy(OpenDotaPlayerMatchCandidate::heroId))
                 .entrySet().stream()
                 .map(entry -> {
@@ -70,7 +70,7 @@ public class PlayerStatsCalculator {
                         heroStreaksByMatchId.put(heroMatches.get(i).matchId(), heroStreaks.get(i));
                     }
                     return new HeroTotals(entry.getKey(), heroMatches.size(), wins(heroMatches),
-                            totalKda(heroMatches), heroMatches.getFirst().startTime(), heroStreaks.getFirst());
+                            MatchStats.totalKda(heroMatches), heroMatches.getFirst().startTime(), heroStreaks.getFirst());
                 })
                 .toList();
 
@@ -82,7 +82,7 @@ public class PlayerStatsCalculator {
                 .recentForm(recentForm(decided, lifetime))
                 .matches(matches.stream()
                         .limit(matchLimit)
-                        .map(match -> toPlayerMatch(match, heroesById, heroStreaksByMatchId.get(match.matchId())))
+                        .map(match -> PlayerMatchMapper.toPlayerMatch(match, heroesById, heroStreaksByMatchId.get(match.matchId())))
                         .toList())
                 .bestHeroesMinGames(BEST_HEROES_MIN_GAMES)
                 .bestHeroes(heroes.stream()
@@ -102,13 +102,8 @@ public class PlayerStatsCalculator {
     }
 
     public Lifetime lifetime(long wins, long losses) {
-        Double winRate = wins + losses == 0 ? null : round(winRate(wins, losses), 4);
+        Double winRate = wins + losses == 0 ? null : MatchStats.round(winRate(wins, losses), 4);
         return new Lifetime(wins, losses, winRate);
-    }
-
-    /** OpenDota uses hero 0 when no hero was picked. */
-    static boolean hasHero(Long heroId) {
-        return heroId != null && heroId > 0;
     }
 
     private List<OpenDotaPlayerMatchCandidate> newestFirstUnique(List<OpenDotaPlayerMatchCandidate> rows) {
@@ -124,7 +119,7 @@ public class PlayerStatsCalculator {
         Streak[] streaks = new Streak[decided.size()];
         Streak previous = null;
         for (int i = decided.size() - 1; i >= 0; i--) {
-            MatchResult type = result(decided.get(i));
+            MatchResult type = PlayerMatchMapper.toResult(decided.get(i));
             int count = previous != null && previous.type() == type ? previous.count() + 1 : 1;
             boolean reachesOldest = count == decided.size() - i;
             previous = new Streak(type, count, full && reachesOldest, count >= MIN_HIGHLIGHTED_STREAK);
@@ -140,14 +135,14 @@ public class PlayerStatsCalculator {
         int losses = recent.size() - wins;
         double winRate = winRate(wins, losses);
         Double delta = lifetime == null || lifetime.winRate() == null ? null
-                : round(winRate - winRate(lifetime.wins(), lifetime.losses()), 4);
+                : MatchStats.round(winRate - winRate(lifetime.wins(), lifetime.losses()), 4);
         return RecentForm.builder()
                 .games(recent.size())
                 .wins(wins)
                 .losses(losses)
-                .winRate(round(winRate, 4))
+                .winRate(MatchStats.round(winRate, 4))
                 .winRateDelta(delta)
-                .results(recent.stream().map(PlayerStatsCalculator::result).toList())
+                .results(recent.stream().map(PlayerMatchMapper::toResult).toList())
                 .build();
     }
 
@@ -161,10 +156,10 @@ public class PlayerStatsCalculator {
                         Comparator.comparing(OpenDotaPlayerMatchCandidate::kills),
                         OpenDotaPlayerMatchCandidate::kills, heroesById))
                 .bestKda(highest(matches,
-                        match -> kda(match) != null,
-                        Comparator.comparing(PlayerStatsCalculator::kda)
+                        match -> MatchStats.kda(match) != null,
+                        Comparator.comparing(MatchStats::kda)
                                 .thenComparing(match -> match.kills() + match.assists()),
-                        match -> round(kda(match), 2), heroesById))
+                        match -> MatchStats.round(MatchStats.kda(match), 2), heroesById))
                 .longestMatch(highest(matches,
                         match -> match.duration() != null,
                         Comparator.comparing(OpenDotaPlayerMatchCandidate::duration),
@@ -205,7 +200,7 @@ public class PlayerStatsCalculator {
                 .kills(average(matches, OpenDotaPlayerMatchCandidate::kills, 1))
                 .deaths(average(matches, OpenDotaPlayerMatchCandidate::deaths, 1))
                 .assists(average(matches, OpenDotaPlayerMatchCandidate::assists, 1))
-                .kda(round(totalKda(matches), 2))
+                .kda(MatchStats.round(MatchStats.totalKda(matches), 2))
                 .goldPerMinute(average(matches, OpenDotaPlayerMatchCandidate::goldPerMinute, 1))
                 .xpPerMinute(average(matches, OpenDotaPlayerMatchCandidate::xpPerMinute, 1))
                 .lastHits(average(matches, OpenDotaPlayerMatchCandidate::lastHits, 1))
@@ -220,34 +215,14 @@ public class PlayerStatsCalculator {
                 .filter(Objects::nonNull)
                 .mapToInt(Integer::intValue)
                 .average();
-        return average.isEmpty() ? null : round(average.getAsDouble(), decimals);
-    }
-
-    PlayerMatch toPlayerMatch(OpenDotaPlayerMatchCandidate match, Map<Long, Hero> heroesById,
-                              Streak heroStreak) {
-        return PlayerMatch.builder()
-                .matchId(match.matchId())
-                .hero(toHeroSummary(match.heroId(), heroesById))
-                .result(result(match))
-                .gameMode(GameMode.getById(match.gameMode()).orElse(GameMode.UNKNOWN))
-                .startTime(match.startTime())
-                .durationSeconds(match.duration())
-                .kills(match.kills())
-                .deaths(match.deaths())
-                .assists(match.assists())
-                .kda(round(kda(match), 2))
-                .goldPerMinute(match.goldPerMinute())
-                .xpPerMinute(match.xpPerMinute())
-                .lastHits(match.lastHits())
-                .heroStreak(heroStreak)
-                .build();
+        return average.isEmpty() ? null : MatchStats.round(average.getAsDouble(), decimals);
     }
 
     private RecordMatch toRecordMatch(OpenDotaPlayerMatchCandidate match, Map<Long, Hero> heroesById) {
         return RecordMatch.builder()
                 .matchId(match.matchId())
-                .hero(toHeroSummary(match.heroId(), heroesById))
-                .result(result(match))
+                .hero(HeroMapper.toSummary(match.heroId(), heroesById))
+                .result(PlayerMatchMapper.toResult(match))
                 .startTime(match.startTime())
                 .kills(match.kills())
                 .deaths(match.deaths())
@@ -257,30 +232,14 @@ public class PlayerStatsCalculator {
 
     private HeroStat toHeroStat(HeroTotals totals, Map<Long, Hero> heroesById) {
         return HeroStat.builder()
-                .hero(toHeroSummary(totals.heroId(), heroesById))
+                .hero(HeroMapper.toSummary(totals.heroId(), heroesById))
                 .games(totals.games())
                 .wins(totals.wins())
                 .losses(totals.losses())
-                .winRate(round(winRate(totals.wins(), totals.losses()), 4))
-                .kda(round(totals.kda(), 2))
+                .winRate(MatchStats.round(winRate(totals.wins(), totals.losses()), 4))
+                .kda(MatchStats.round(totals.kda(), 2))
                 .currentStreak(totals.currentStreak())
                 .build();
-    }
-
-    private HeroSummary toHeroSummary(Long heroId, Map<Long, Hero> heroesById) {
-        if (!hasHero(heroId)) return null;
-        Hero hero = heroesById.get(heroId);
-        return HeroSummary.builder()
-                .id(heroId)
-                .localizedName(hero == null ? null : hero.getLocalizedName())
-                .image(hero == null ? null : hero.getImage())
-                .build();
-    }
-
-    private static MatchResult result(OpenDotaPlayerMatchCandidate match) {
-        Boolean won = match.playerWon();
-        if (won == null) return null;
-        return won ? MatchResult.WIN : MatchResult.LOSS;
     }
 
     private static int wins(List<OpenDotaPlayerMatchCandidate> matches) {
@@ -289,29 +248,6 @@ public class PlayerStatsCalculator {
 
     private static double winRate(long wins, long losses) {
         return (double) wins / (wins + losses);
-    }
-
-    private static Double kda(OpenDotaPlayerMatchCandidate match) {
-        return totalKda(List.of(match));
-    }
-
-    /** Matches missing kills, deaths or assists are skipped; null when none is left. */
-    private static Double totalKda(List<OpenDotaPlayerMatchCandidate> matches) {
-        boolean found = false;
-        long takedowns = 0;
-        long deaths = 0;
-        for (OpenDotaPlayerMatchCandidate match : matches) {
-            if (match.kills() == null || match.deaths() == null || match.assists() == null) continue;
-            found = true;
-            takedowns += match.kills() + match.assists();
-            deaths += match.deaths();
-        }
-        return found ? (double) takedowns / Math.max(1, deaths) : null;
-    }
-
-    private static Double round(Double value, int decimals) {
-        return value == null ? null
-                : BigDecimal.valueOf(value).setScale(decimals, RoundingMode.HALF_UP).doubleValue();
     }
 
     private record HeroTotals(Long heroId, int games, int wins, Double kda, Long lastPlayed, Streak currentStreak) {

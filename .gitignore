@@ -36,6 +36,7 @@ out/
 ### VS Code ###
 .vscode/
 
-### PROD
+### Secrets
+.env
 .env.prod
 .prod.env

@@ -1,0 +1,9 @@
+.env
+**/.env
+.git
+.gradle
+.idea
+.codex
+build
+docker
+requests
