@@ -42,6 +42,7 @@ public class WebClientConfig {
                                 + request.getMethod() + " " + request.getURI(), exception);
                     }
                 })
+                .requestInterceptor(new ProviderLoggingInterceptor("OpenDota"))
                 .defaultStatusHandler(HttpStatusCode::isError, (request, response) -> {
                     throw new OpenDotaException("OpenDota answered " + response.getStatusCode() + ": "
                             + request.getMethod() + " " + request.getURI(), response.getStatusCode());
