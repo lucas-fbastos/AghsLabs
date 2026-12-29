@@ -6,6 +6,7 @@ import io.luck.AghsLabs.exception.ResourceNotFoundException;
 import io.luck.AghsLabs.model.dtos.ComparisonDtos.*;
 import io.luck.AghsLabs.model.entity.Ability;
 import io.luck.AghsLabs.model.entity.Item;
+import io.luck.AghsLabs.model.mapper.ItemMapper;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchDetailsData.Teamfight;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchDetailsData.TeamfightPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchPlayer;
@@ -345,8 +346,8 @@ public class DeepComparisonService {
                         .build())
                 .toList();
         return ItemComparison.builder()
-                .leftFinalItems(ComparisonService.itemSummaries(left.getItems(), itemsById))
-                .rightFinalItems(ComparisonService.itemSummaries(right.getItems(), itemsById))
+                .leftFinalItems(ItemMapper.toSummaries(left.getItems(), itemsById))
+                .rightFinalItems(ItemMapper.toSummaries(right.getItems(), itemsById))
                 .purchaseTimings(timings)
                 .build();
     }

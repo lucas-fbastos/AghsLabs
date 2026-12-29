@@ -1,7 +1,5 @@
 package io.luck.AghsLabs.service;
 
-import io.luck.AghsLabs.mapper.MatchDetailsMapper;
-import io.luck.AghsLabs.mapper.MatchPlayerMapper;
 import io.luck.AghsLabs.model.Enums.Faction;
 import io.luck.AghsLabs.model.MatchChat;
 import io.luck.AghsLabs.model.MatchWards;
@@ -37,7 +35,7 @@ class MatchServiceTest {
         var heroes = mock(HeroService.class);
         var items = mock(ItemService.class);
         var service = new MatchService(heroes, mock(HeroRepository.class), items,
-                new MatchDetailsMapper(new MatchPlayerMapper()), new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
+                new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
                 mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
         var player = OpenDotaMatchPlayer.builder()
                 .playerSlot(128).heroId(7L)
@@ -56,7 +54,7 @@ class MatchServiceTest {
     void matchWithoutPlayerDataReturnsEmptyWards() {
         var provider = mock(OpenDotaPlayerMatchDataService.class);
         var service = new MatchService(mock(HeroService.class), mock(HeroRepository.class), mock(ItemService.class),
-                new MatchDetailsMapper(new MatchPlayerMapper()), new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
+                new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
                 mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
         when(provider.getMatchDetails(123L)).thenReturn(OpenDotaPlayerMatchDetails.builder().matchId(123L).build());
 
@@ -67,7 +65,7 @@ class MatchServiceTest {
     void missingMatchHasNoWards() {
         var provider = mock(OpenDotaPlayerMatchDataService.class);
         var service = new MatchService(mock(HeroService.class), mock(HeroRepository.class), mock(ItemService.class),
-                new MatchDetailsMapper(new MatchPlayerMapper()), new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
+                new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
                 mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
 
         assertNull(service.getMatchWards(123L));
@@ -80,7 +78,7 @@ class MatchServiceTest {
         var heroes = mock(HeroService.class);
         var items = mock(ItemService.class);
         var service = new MatchService(heroes, mock(HeroRepository.class), items,
-                new MatchDetailsMapper(new MatchPlayerMapper()), new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
+                new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
                 mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
         var details = OpenDotaPlayerMatchDetails.builder()
                 .matchId(123L)
@@ -101,7 +99,7 @@ class MatchServiceTest {
     void missingMatchHasNoChat() {
         var provider = mock(OpenDotaPlayerMatchDataService.class);
         var service = new MatchService(mock(HeroService.class), mock(HeroRepository.class), mock(ItemService.class),
-                new MatchDetailsMapper(new MatchPlayerMapper()), new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
+                new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
                 mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
 
         assertNull(service.getMatchChat(123L));
@@ -114,7 +112,7 @@ class MatchServiceTest {
         var heroes = mock(HeroService.class);
         var items = mock(ItemService.class);
         var service = new MatchService(heroes, mock(HeroRepository.class), items,
-                new MatchDetailsMapper(new MatchPlayerMapper()), new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
+                new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
                 mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
 
         var player = OpenDotaMatchPlayer.builder()

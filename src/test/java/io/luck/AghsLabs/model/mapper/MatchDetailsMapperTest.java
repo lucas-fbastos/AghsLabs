@@ -1,4 +1,4 @@
-package io.luck.AghsLabs.mapper;
+package io.luck.AghsLabs.model.mapper;
 
 import io.luck.AghsLabs.model.Enums.GameMode;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchDetailsData;
@@ -20,7 +20,6 @@ class MatchDetailsMapperTest {
 
     @Test
     void chatIdentifiesAccountsByPlayerSlotAndKeepsUnidentifiedEntries() {
-        var mapper = new MatchDetailsMapper(new MatchPlayerMapper());
         var source = OpenDotaPlayerMatchDetails.builder()
                 .players(List.of(
                         OpenDotaMatchPlayer.builder().playerSlot(128).accountId(84L).build(),
@@ -35,7 +34,7 @@ class MatchDetailsMapperTest {
                         new OpenDotaMatchDetailsData.Chat(64, "chat", "observer", 10, null)))
                 .build();
 
-        var chat = mapper.convertChat(source).chat();
+        var chat = MatchDetailsMapper.convertChat(source).chat();
 
         assertEquals(Arrays.asList(42L, 84L, null, null, null),
                 chat.stream().map(entry -> entry.accountId()).toList());
@@ -45,16 +44,15 @@ class MatchDetailsMapperTest {
 
     @Test
     void chatWithoutPlayerDataKeepsEntriesWithUnknownAccounts() {
-        var mapper = new MatchDetailsMapper(new MatchPlayerMapper());
         var source = OpenDotaPlayerMatchDetails.builder()
                 .chat(List.of(new OpenDotaMatchDetailsData.Chat(60, "chat", "gg", 0, 0)))
                 .build();
 
-        var chat = mapper.convertChat(source).chat();
+        var chat = MatchDetailsMapper.convertChat(source).chat();
 
         assertEquals(1, chat.size());
         assertNull(chat.getFirst().accountId());
-        assertNull(mapper.convertChat(OpenDotaPlayerMatchDetails.builder().build()).chat());
+        assertNull(MatchDetailsMapper.convertChat(OpenDotaPlayerMatchDetails.builder().build()).chat());
     }
 
     private static final Set<String> CHAT_FIELDS = Set.of("chat", "all_word_counts", "my_word_counts");
@@ -83,8 +81,7 @@ class MatchDetailsMapperTest {
         var providerJson = jsonMapper.readTree(jsonMapper.writeValueAsString(providerMatch));
         assertValues(source, providerJson, "$", false);
 
-        var mapper = new MatchDetailsMapper(new MatchPlayerMapper());
-        var match = mapper.convert(providerMatch, Map.of(), Map.of());
+        var match = MatchDetailsMapper.convert(providerMatch, Map.of(), Map.of());
         var response = jsonMapper.readTree(jsonMapper.writeValueAsString(match));
         assertEquals(source.get("duration").longValue(), match.getDuration().toSeconds());
         assertEquals(GameMode.getById(source.get("game_mode").intValue()).orElseThrow(), match.getGameMode());
@@ -98,13 +95,13 @@ class MatchDetailsMapperTest {
         assertFalse(response.has("allWordCounts"));
         assertFalse(response.has("myWordCounts"));
 
-        var chat = jsonMapper.readTree(jsonMapper.writeValueAsString(mapper.convertChat(providerMatch)));
+        var chat = jsonMapper.readTree(jsonMapper.writeValueAsString(MatchDetailsMapper.convertChat(providerMatch)));
         assertEquals(3, chat.size());
         assertValues(source.get("chat"), chat.get("chat"), "$.chat", true);
         assertValues(source.get("all_word_counts"), chat.get("allWordCounts"), "$.allWordCounts", false);
         assertValues(source.get("my_word_counts"), chat.get("myWordCounts"), "$.myWordCounts", false);
 
-        var wards = jsonMapper.readTree(jsonMapper.writeValueAsString(mapper.convertWards(providerMatch)));
+        var wards = jsonMapper.readTree(jsonMapper.writeValueAsString(MatchDetailsMapper.convertWards(providerMatch)));
         assertEquals(1, wards.size());
         assertEquals(source.get("players").size(), wards.get("players").size());
         for (int i = 0; i < source.get("players").size(); i++) {

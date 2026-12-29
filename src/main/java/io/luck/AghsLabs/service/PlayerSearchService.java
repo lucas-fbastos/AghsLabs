@@ -3,6 +3,7 @@ package io.luck.AghsLabs.service;
 import io.luck.AghsLabs.model.Enums.SearchKind;
 import io.luck.AghsLabs.model.dtos.PlayerSearchResult;
 import io.luck.AghsLabs.model.entity.ProPlayer;
+import io.luck.AghsLabs.model.mapper.PlayerMapper;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerSearchResult;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaPlayerDataService;
 import io.luck.AghsLabs.repository.ProPlayerRepository;
@@ -69,15 +70,7 @@ public class PlayerSearchService {
 
         String normalized = query.toLowerCase(Locale.ROOT);
         return proPlayerRepository.search(normalized, PageRequest.of(0, RESULT_LIMIT)).stream()
-                .map(pro -> PlayerSearchResult.builder()
-                        .accountId(pro.getAccountId())
-                        .personaName(pro.getPersonaName())
-                        .avatarFull(pro.getAvatarImageFull())
-                        .lastMatchTime(pro.getLastLogin())
-                        .pro(true)
-                        .teamName(pro.getTeamName())
-                        .teamTag(pro.getTeamTag())
-                        .build())
+                .map(PlayerMapper::toSearchResult)
                 .toList();
     }
 
@@ -93,16 +86,11 @@ public class PlayerSearchService {
         if (accountId <= 0) return null;
 
         ProPlayer pro = proPlayerRepository.findById(accountId).orElse(null);
-        if (proOnly && pro == null) return null;
+        if (pro != null) return PlayerMapper.toSearchResult(pro);
+        if (proOnly) return null;
         return PlayerSearchResult.builder()
                 .accountId(accountId)
-                .personaName(pro == null ? "Account " + accountId : pro.getPersonaName())
-                .avatarFull(pro == null ? null : pro.getAvatarImageFull())
-                .lastMatchTime(pro == null ? null : pro.getLastLogin())
-                .pro(pro != null)
-                .teamName(pro == null ? null : pro.getTeamName())
-                .teamTag(pro == null ? null : pro.getTeamTag())
+                .personaName("Account " + accountId)
                 .build();
     }
-
 }

@@ -10,12 +10,12 @@ import io.luck.AghsLabs.providers.opendota.exception.OpenDotaException;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchRequest;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaMatchRequestDataService;
 import io.luck.AghsLabs.repository.MatchRequestRepository;
-import io.luck.AghsLabs.mapper.LiveMatchMapper;
+import io.luck.AghsLabs.model.mapper.LiveMatchMapper;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaLiveMatch;
 import io.luck.AghsLabs.repository.HeroRepository;
 import io.luck.AghsLabs.model.entity.Hero;
 import io.luck.AghsLabs.model.entity.Item;
-import io.luck.AghsLabs.mapper.MatchDetailsMapper;
+import io.luck.AghsLabs.model.mapper.MatchDetailsMapper;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatch;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerRatio;
@@ -34,7 +34,6 @@ public class MatchService {
     private final HeroService heroService;
     private final HeroRepository heroRepository;
     private final ItemService itemService;
-    private final MatchDetailsMapper matchDetailsMapper;
     private final MatchInsightsCalculator matchInsightsCalculator;
     private final OpenDotaPlayerMatchDataService openDotaPlayerMatchDataService;
     private final OpenDotaLiveDataService openDotaLiveDataService;
@@ -44,7 +43,6 @@ public class MatchService {
     public MatchService(HeroService heroService,
                         HeroRepository heroRepository,
                         ItemService itemService,
-                        MatchDetailsMapper matchDetailsMapper,
                         MatchInsightsCalculator matchInsightsCalculator,
                         OpenDotaPlayerMatchDataService openDotaPlayerMatchDataService,
                         OpenDotaLiveDataService openDotaLiveDataService,
@@ -53,7 +51,6 @@ public class MatchService {
         this.heroService = heroService;
         this.heroRepository = heroRepository;
         this.itemService = itemService;
-        this.matchDetailsMapper = matchDetailsMapper;
         this.matchInsightsCalculator = matchInsightsCalculator;
         this.openDotaLiveDataService = openDotaLiveDataService;
         this.openDotaPlayerMatchDataService = openDotaPlayerMatchDataService;
@@ -112,19 +109,19 @@ public class MatchService {
         Map<Long, Item> itemsById = itemService.getAllById(itemIds).stream()
                 .collect(Collectors.toMap(Item::getItemId, Function.identity()));
 
-        Match match = matchDetailsMapper.convert(openDotaMatchDetails, heroesById, itemsById);
+        Match match = MatchDetailsMapper.convert(openDotaMatchDetails, heroesById, itemsById);
         match.setInsights(matchInsightsCalculator.calculate(match));
         return match;
     }
 
     public MatchChat getMatchChat(Long matchId) {
         var details = openDotaPlayerMatchDataService.getMatchDetails(matchId);
-        return details == null ? null : matchDetailsMapper.convertChat(details);
+        return details == null ? null : MatchDetailsMapper.convertChat(details);
     }
 
     public MatchWards getMatchWards(Long matchId) {
         var details = openDotaPlayerMatchDataService.getMatchDetails(matchId);
-        return details == null ? null : matchDetailsMapper.convertWards(details);
+        return details == null ? null : MatchDetailsMapper.convertWards(details);
     }
 
     /** Asks OpenDota to fully parse the match and stores the job, replacing the one of an earlier request. */

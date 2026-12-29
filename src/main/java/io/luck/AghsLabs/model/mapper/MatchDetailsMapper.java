@@ -1,4 +1,4 @@
-package io.luck.AghsLabs.mapper;
+package io.luck.AghsLabs.model.mapper;
 
 import io.luck.AghsLabs.model.Enums.Faction;
 import io.luck.AghsLabs.model.Enums.GameMode;
@@ -9,20 +9,15 @@ import io.luck.AghsLabs.model.MatchPlayer;
 import io.luck.AghsLabs.model.entity.Hero;
 import io.luck.AghsLabs.model.entity.Item;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchDetails;
-import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.util.*;
 
-@Component
-public class MatchDetailsMapper {
-    private final MatchPlayerMapper matchPlayerMapper;
+public final class MatchDetailsMapper {
 
-    public MatchDetailsMapper(MatchPlayerMapper matchPlayerMapper) {
-        this.matchPlayerMapper = matchPlayerMapper;
-    }
+    private MatchDetailsMapper() {}
 
-    public Match convert(OpenDotaPlayerMatchDetails source, Map<Long, Hero> heroesById, Map<Long, Item> itemsById) {
-        Set<MatchPlayer> players = matchPlayerMapper.convert(source.players(), heroesById, itemsById);
+    public static Match convert(OpenDotaPlayerMatchDetails source, Map<Long, Hero> heroesById, Map<Long, Item> itemsById) {
+        Set<MatchPlayer> players = MatchPlayerMapper.convert(source.players(), heroesById, itemsById);
         Set<MatchPlayer> radiant = new LinkedHashSet<>();
         Set<MatchPlayer> dire = new LinkedHashSet<>();
 
@@ -104,7 +99,7 @@ public class MatchDetailsMapper {
                 .build();
     }
 
-    public MatchChat convertChat(OpenDotaPlayerMatchDetails source) {
+    public static MatchChat convertChat(OpenDotaPlayerMatchDetails source) {
         Map<Integer, Long> accountIdsByPlayerSlot = new HashMap<>();
         if (source.players() != null) {
             for (var player : source.players()) {
@@ -121,7 +116,7 @@ public class MatchDetailsMapper {
         );
     }
 
-    public MatchWards convertWards(OpenDotaPlayerMatchDetails source) {
+    public static MatchWards convertWards(OpenDotaPlayerMatchDetails source) {
         if (source.players() == null) return new MatchWards(List.of());
         return new MatchWards(
                 MatchDetailsDataMapper.mapList(

@@ -4,11 +4,12 @@ import io.luck.AghsLabs.config.CacheConfig;
 import io.luck.AghsLabs.exception.ExternalApiException;
 import io.luck.AghsLabs.exception.ResourceNotFoundException;
 import io.luck.AghsLabs.model.dtos.PlayerOverviewDtos.Lifetime;
-import io.luck.AghsLabs.model.dtos.PlayerOverviewDtos.OverviewPlayer;
 import io.luck.AghsLabs.model.dtos.PlayerOverviewDtos.PlayerOverview;
 import io.luck.AghsLabs.model.entity.Hero;
 import io.luck.AghsLabs.model.entity.Player;
 import io.luck.AghsLabs.model.entity.ProPlayer;
+import io.luck.AghsLabs.model.mapper.HeroMapper;
+import io.luck.AghsLabs.model.mapper.PlayerMapper;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchCandidate;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerRatio;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaPlayerMatchDataService;
@@ -65,7 +66,7 @@ public class PlayerOverviewService {
         }
 
         ProPlayer pro = proPlayerRepository.findById(playerId).orElse(null);
-        return statsCalculator.calculate(toOverviewPlayer(playerId, player, pro), fetchLifetime(playerId),
+        return statsCalculator.calculate(PlayerMapper.toOverviewPlayer(playerId, player, pro), fetchLifetime(playerId),
                 rows, heroesById(rows), matchLimit);
     }
 
@@ -85,25 +86,9 @@ public class PlayerOverviewService {
         Set<Long> heroIds = rows.stream()
                 .filter(Objects::nonNull)
                 .map(OpenDotaPlayerMatchCandidate::heroId)
-                .filter(PlayerStatsCalculator::hasHero)
+                .filter(HeroMapper::isPicked)
                 .collect(Collectors.toSet());
         return heroService.getAllById(heroIds).stream()
                 .collect(Collectors.toMap(Hero::getId, Function.identity()));
-    }
-
-    private OverviewPlayer toOverviewPlayer(Long playerId, Player player, ProPlayer pro) {
-        return OverviewPlayer.builder()
-                .accountId(playerId)
-                .personaName(player.getPersonaName())
-                .name(player.getName())
-                .avatarFull(player.getAvatarImageFull())
-                .profileUrl(player.getProfileURL())
-                .countryCode(player.getLocCountryCode())
-                .rankTier(player.getRankTier())
-                .leaderboardRank(player.getLeaderboardRank())
-                .pro(pro != null)
-                .teamName(pro == null ? null : pro.getTeamName())
-                .teamTag(pro == null ? null : pro.getTeamTag())
-                .build();
     }
 }

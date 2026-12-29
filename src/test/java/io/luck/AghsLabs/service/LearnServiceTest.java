@@ -25,7 +25,7 @@ class LearnServiceTest {
 
     private final ProMatchPlayerRepository entries = mock(ProMatchPlayerRepository.class);
     private final OpenDotaPlayerMatchDataService matches = mock(OpenDotaPlayerMatchDataService.class);
-    private final LearnService service = new LearnService(entries, matches, new PlayerStatsCalculator());
+    private final LearnService service = new LearnService(entries, matches);
 
     @Test
     void numbersOfTheProComeFromTheMatch() {

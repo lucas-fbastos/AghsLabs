@@ -1,4 +1,4 @@
-package io.luck.AghsLabs.mapper;
+package io.luck.AghsLabs.model.mapper;
 
 import io.luck.AghsLabs.model.MatchDetailsData;
 import io.luck.AghsLabs.model.MatchChat;

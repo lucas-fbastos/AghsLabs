@@ -4,10 +4,9 @@ import io.luck.AghsLabs.exception.BadRequestException;
 import io.luck.AghsLabs.model.Enums.LearningType;
 import io.luck.AghsLabs.model.dtos.LearningDtos.LearningRequest;
 import io.luck.AghsLabs.model.dtos.LearningDtos.PlayerLearning;
-import io.luck.AghsLabs.model.dtos.PlayerOverviewDtos.HeroSummary;
-import io.luck.AghsLabs.model.entity.Hero;
 import io.luck.AghsLabs.model.entity.Learning;
 import io.luck.AghsLabs.model.entity.UserLearning;
+import io.luck.AghsLabs.model.mapper.HeroMapper;
 import io.luck.AghsLabs.repository.HeroRepository;
 import io.luck.AghsLabs.repository.LearningRepository;
 import io.luck.AghsLabs.repository.UserLearningRepository;
@@ -108,15 +107,10 @@ public class UserLearningService {
 
     private static PlayerLearning toPlayerLearning(UserLearning entry) {
         Learning learning = entry.getLearning();
-        Hero hero = learning.getHero();
         return PlayerLearning.builder()
                 .learningId(learning.getLearningId())
                 .type(learning.getType())
-                .hero(hero == null ? null : HeroSummary.builder()
-                        .id(hero.getId())
-                        .localizedName(hero.getLocalizedName())
-                        .image(hero.getImage())
-                        .build())
+                .hero(HeroMapper.toSummary(learning.getHero()))
                 .role(learning.getRole())
                 .createdAt(entry.getCreatedAt())
                 .build();

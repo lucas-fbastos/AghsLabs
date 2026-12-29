@@ -2,9 +2,9 @@ package io.luck.AghsLabs.service;
 
 import io.luck.AghsLabs.exception.ExternalApiException;
 import io.luck.AghsLabs.model.dtos.LearnProMatch;
-import io.luck.AghsLabs.model.dtos.PlayerOverviewDtos.OverviewPlayer;
 import io.luck.AghsLabs.model.entity.ProMatchPlayer;
-import io.luck.AghsLabs.model.entity.ProPlayer;
+import io.luck.AghsLabs.model.mapper.PlayerMapper;
+import io.luck.AghsLabs.model.mapper.PlayerMatchMapper;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchCandidate;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchDetails;
@@ -31,14 +31,11 @@ public class LearnService {
 
     private final ProMatchPlayerRepository proMatchPlayerRepository;
     private final OpenDotaPlayerMatchDataService matchDataService;
-    private final PlayerStatsCalculator statsCalculator;
 
     public LearnService(ProMatchPlayerRepository proMatchPlayerRepository,
-                        OpenDotaPlayerMatchDataService matchDataService,
-                        PlayerStatsCalculator statsCalculator) {
+                        OpenDotaPlayerMatchDataService matchDataService) {
         this.proMatchPlayerRepository = proMatchPlayerRepository;
         this.matchDataService = matchDataService;
-        this.statsCalculator = statsCalculator;
     }
 
     public List<LearnProMatch> getProMatchesByPosition(int position) {
@@ -74,8 +71,8 @@ public class LearnService {
                 .findFirst()
                 .map(player -> LearnProMatch.builder()
                         .position(entry.getPosition())
-                        .player(toOverviewPlayer(entry.getProPlayer()))
-                        .match(statsCalculator.toPlayerMatch(toCandidate(details, player),
+                        .player(PlayerMapper.toOverviewPlayer(entry.getProPlayer()))
+                        .match(PlayerMatchMapper.toPlayerMatch(toCandidate(details, player),
                                 Map.of(entry.getHeroId(), entry.getHero()), null))
                         .build());
     }
@@ -96,22 +93,6 @@ public class LearnService {
                 .lastHits(player.lastHits())
                 .goldPerMinute(player.goldPerMin())
                 .xpPerMinute(player.xpPerMin())
-                .build();
-    }
-
-    private static OverviewPlayer toOverviewPlayer(ProPlayer pro) {
-        return OverviewPlayer.builder()
-                .accountId(pro.getAccountId())
-                .personaName(pro.getPersonaName())
-                .name(pro.getName())
-                .avatarFull(pro.getAvatarImageFull())
-                .profileUrl(pro.getProfileURL())
-                .countryCode(pro.getLocCountryCode())
-                .rankTier(pro.getRankTier())
-                .leaderboardRank(pro.getLeaderboardRank())
-                .pro(true)
-                .teamName(pro.getTeamName())
-                .teamTag(pro.getTeamTag())
                 .build();
     }
 }
