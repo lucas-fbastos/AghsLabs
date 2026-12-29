@@ -32,10 +32,6 @@ dependencies {
 
 }
 
-tasks.named('bootJar') {
-	classpath configurations.developmentOnly
-}
-
 tasks.named('bootRun') {
 	def activeProfile = project.findProperty('profile') ?: 'local'
 	args = ["--spring.profiles.active=${activeProfile}"]
