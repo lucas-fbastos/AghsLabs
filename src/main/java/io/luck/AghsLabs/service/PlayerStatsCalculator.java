@@ -223,8 +223,8 @@ public class PlayerStatsCalculator {
         return average.isEmpty() ? null : round(average.getAsDouble(), decimals);
     }
 
-    private PlayerMatch toPlayerMatch(OpenDotaPlayerMatchCandidate match, Map<Long, Hero> heroesById,
-                                      Streak heroStreak) {
+    PlayerMatch toPlayerMatch(OpenDotaPlayerMatchCandidate match, Map<Long, Hero> heroesById,
+                              Streak heroStreak) {
         return PlayerMatch.builder()
                 .matchId(match.matchId())
                 .hero(toHeroSummary(match.heroId(), heroesById))

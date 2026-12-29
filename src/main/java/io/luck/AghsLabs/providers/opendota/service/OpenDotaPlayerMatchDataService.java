@@ -35,6 +35,10 @@ public class OpenDotaPlayerMatchDataService {
             "last_hits", "gold_per_min", "xp_per_min"
     };
 
+    private static final String[] RECENT_WINS_PROJECT = {
+            "match_id", "version", "lobby_type", "lane_role", "hero_id", "start_time"
+    };
+
     private final RestClient restClient;
 
     public OpenDotaPlayerMatchDataService(RestClient restClient) {
@@ -88,6 +92,21 @@ public class OpenDotaPlayerMatchDataService {
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});
         return matches == null || matches.isEmpty() ? null : matches.getFirst();
+    }
+
+    /** Newest first. {@code version} is set only on matches that OpenDota has parsed. */
+    public List<OpenDotaPlayerMatchCandidate> getRecentWins(@NonNull Long playerId, int limit, int days) {
+        List<OpenDotaPlayerMatchCandidate> wins = restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("players/{playerId}/matches")
+                        .queryParam("win", 1)
+                        .queryParam("limit", limit)
+                        .queryParam("date", days)
+                        .queryParam("project", (Object[]) RECENT_WINS_PROJECT)
+                        .build(playerId))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+        return wins == null ? List.of() : wins;
     }
 
     public OpenDotaPlayerRatio getPlayerRatio(@NonNull Long playerId){

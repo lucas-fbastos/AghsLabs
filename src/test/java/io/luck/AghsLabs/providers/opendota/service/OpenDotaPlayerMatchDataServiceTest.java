@@ -69,6 +69,26 @@ class OpenDotaPlayerMatchDataServiceTest {
     }
 
     @Test
+    void recentWinsAskForParseStateAndLane() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://api.opendota.test/api/");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(allOf(
+                        containsString("/players/42/matches"), containsString("win=1"),
+                        containsString("limit=20"), containsString("date=30"),
+                        containsString("project=version"), containsString("project=lobby_type"),
+                        containsString("project=lane_role"))))
+                .andRespond(withSuccess("""
+                        [{"match_id":99,"lobby_type":7,"version":22,"lane_role":3}]
+                        """, MediaType.APPLICATION_JSON));
+
+        var win = new OpenDotaPlayerMatchDataService(builder.build()).getRecentWins(42L, 20, 30).getFirst();
+
+        assertEquals(22, win.version());
+        assertEquals(3, win.laneRole());
+        server.verify();
+    }
+
+    @Test
     void onlyTheAllModesRatioAsksOpenDotaToIncludeTurbo() {
         RestClient.Builder builder = RestClient.builder().baseUrl("https://api.opendota.test/api/");
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

@@ -1,30 +1,41 @@
 package io.luck.AghsLabs.service;
 
+import io.luck.AghsLabs.exception.ExternalApiException;
 import io.luck.AghsLabs.model.entity.*;
 import io.luck.AghsLabs.repository.*;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaHero;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPatch;
+import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaProPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaAbility;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaAbilityDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaHeroDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaItemDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaPatchDataService;
+import io.luck.AghsLabs.providers.opendota.service.OpenDotaPlayerDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaProPlayerDataService;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 
 @Service
 public class DbService {
+
+    private static final Logger LOGGER = Logger.getLogger(DbService.class.getName());
 
     private final HeroRepository heroRepository;
     private final RoleRepository roleRepository;
@@ -36,6 +47,9 @@ public class DbService {
     private final ItemSeedService itemSeedService;
     private final PatchRepository patchRepository;
     private final AbilityRepository abilityRepository;
+    private final ItemRepository itemRepository;
+    private final OpenDotaPlayerDataService openDotaPlayerDataService;
+    private final OpenDotaPacer pacer;
     private final OpenDotaAbilityDataService openDotaAbilityDataService;
 
     private static final String[] ROLES = {"Carry", "Nuker", "Initiator", "Disabler", "Support", "Escape", "Durable", "Pusher"};
@@ -52,7 +66,10 @@ public class DbService {
             ItemSeedService itemSeedService,
             PatchRepository patchRepository,
             AbilityRepository abilityRepository,
-            OpenDotaAbilityDataService openDotaAbilityDataService
+            OpenDotaAbilityDataService openDotaAbilityDataService,
+            ItemRepository itemRepository,
+            OpenDotaPlayerDataService openDotaPlayerDataService,
+            OpenDotaPacer pacer
     ) {
         this.heroRepository = heroRepository;
         this.roleRepository = roleRepository;
@@ -65,15 +82,25 @@ public class DbService {
         this.patchRepository = patchRepository;
         this.abilityRepository = abilityRepository;
         this.openDotaAbilityDataService = openDotaAbilityDataService;
+        this.itemRepository = itemRepository;
+        this.openDotaPlayerDataService = openDotaPlayerDataService;
+        this.pacer = pacer;
     }
 
-    public void instantiateTestDatabase() {
-        seedHeroRoles();
-        saveHeroesFromApi();
-        seedProPlayers();
-        seedItems();
-        seedPatch();
-        seedAbilities();
+    /**
+     * The schema outlives restarts, so tables that already have rows are left alone.
+     * Pro players take minutes and are seeded in the background, see {@link #seedProPlayers()}.
+     */
+    public void seedEmptyTables() {
+        seedIfEmpty(roleRepository, this::seedHeroRoles);
+        seedIfEmpty(heroRepository, this::saveHeroesFromApi);
+        seedIfEmpty(itemRepository, this::seedItems);
+        seedIfEmpty(patchRepository, this::seedPatch);
+        seedIfEmpty(abilityRepository, this::seedAbilities);
+    }
+
+    private void seedIfEmpty(JpaRepository<?, ?> repository, Runnable seed) {
+        if (repository.count() == 0) seed.run();
     }
 
     private void seedHeroRoles() {
@@ -85,26 +112,56 @@ public class DbService {
 
 
 
-    /** Seeds only locked pro players with a match in the last {@value #PRO_PLAYER_ACTIVE_MONTHS} months. */
+    /**
+     * Adds locked pro players with a match in the last {@value #PRO_PLAYER_ACTIVE_MONTHS} months, complete with
+     * their rank. Stored players are never changed. OpenDota has no list with ranks, so this makes one paced call
+     * per new player; one that fails is not stored and is tried again the next time.
+     */
     public void seedProPlayers() {
         Instant activeSince = OffsetDateTime.now(ZoneOffset.UTC).minusMonths(PRO_PLAYER_ACTIVE_MONTHS).toInstant();
-        List<ProPlayer> proPlayersToPersist = openDotaProPlayerDataService.getProPlayers()
+        List<OpenDotaProPlayer> activePlayers = pacer.call(1, openDotaProPlayerDataService::getProPlayers)
                 .stream()
                 .filter(player -> Boolean.TRUE.equals(player.isPro()) && Boolean.TRUE.equals(player.isLocked()))
                 .filter(player -> hasPlayedSince(player, activeSince))
-                .map(this::toProPlayerEntity)
                 .toList();
-        this.proPlayerRepository.saveAll(proPlayersToPersist);
+        Set<Long> storedIds = proPlayerRepository
+                .findAllById(activePlayers.stream().map(OpenDotaProPlayer::accountId).toList())
+                .stream()
+                .map(ProPlayer::getAccountId)
+                .collect(Collectors.toSet());
+
+        List<ProPlayer> proPlayersToPersist = new ArrayList<>();
+        try {
+            for (OpenDotaProPlayer player : activePlayers) {
+                if (storedIds.contains(player.accountId())) continue;
+                OpenDotaPlayer profile = fetchProfile(player.accountId());
+                if (profile != null) proPlayersToPersist.add(toProPlayerEntity(player, profile));
+            }
+        } finally {
+            // Also when the OpenDota budget ends halfway: the next run continues with the players that are missing.
+            this.proPlayerRepository.saveAll(proPlayersToPersist);
+        }
+    }
+
+    private OpenDotaPlayer fetchProfile(Long accountId) {
+        try {
+            return pacer.call(1, () -> openDotaPlayerDataService.getById(accountId));
+        } catch (ExternalApiException | RestClientException exception) {
+            LOGGER.log(Level.WARNING, "Leaving out pro player " + accountId + ", whose rank could not be read", exception);
+            return null;
+        }
     }
 
     private boolean hasPlayedSince(OpenDotaProPlayer player, Instant activeSince) {
         return player.lastMatchTime() != null && !Instant.parse(player.lastMatchTime()).isBefore(activeSince);
     }
 
-    private ProPlayer toProPlayerEntity(OpenDotaProPlayer player) {
+    private ProPlayer toProPlayerEntity(OpenDotaProPlayer player, OpenDotaPlayer profile) {
         return ProPlayer.builder()
                 .accountId(player.accountId())
-                .mmrEstimate(player.computedMmr())
+                .leaderboardRank(profile.leaderboardRank())
+                .rankTier(profile.rankTier())
+                .mmrEstimate(profile.computedMmr())
                 .personaName(player.personaName())
                 .name(player.name())
                 .cheese(player.cheese())

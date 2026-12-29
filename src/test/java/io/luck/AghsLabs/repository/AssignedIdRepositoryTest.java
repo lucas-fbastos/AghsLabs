@@ -53,6 +53,10 @@ class AssignedIdRepositoryTest {
     @Autowired
     private MatchRequestRepository matchRequestRepository;
     @Autowired
+    private ProMatchRepository proMatchRepository;
+    @Autowired
+    private ProMatchPlayerRepository proMatchPlayerRepository;
+    @Autowired
     private RoleRepository roleRepository;
     @Autowired
     private ItemAttributeRepository itemAttributeRepository;
@@ -80,6 +84,12 @@ class AssignedIdRepositoryTest {
         var secondPro = new ProPlayer();
         secondPro.setAccountId(4L);
         assertInsertWithoutLookups(proPlayerRepository, List.of(firstPro, secondPro));
+        assertInsertWithoutLookups(proMatchRepository, List.of(
+                new ProMatch(1L, Instant.EPOCH), new ProMatch(2L, Instant.EPOCH)
+        ));
+        assertInsertWithoutLookups(proMatchPlayerRepository, List.of(
+                new ProMatchPlayer(1L, 3L, 1L, 1), new ProMatchPlayer(1L, 4L, 2L, null)
+        ));
         assertInsertWithoutLookups(new SimpleJpaRepository<>(Team.class, entityManager), List.of(
                 new Team(1L, "First", "ONE", null), new Team(2L, "Second", "TWO", null)
         ));

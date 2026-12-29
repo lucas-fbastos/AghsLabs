@@ -10,7 +10,7 @@ spring:
       force: true
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
       generate-ddl: true
     properties:
       hibernate:
@@ -29,3 +29,22 @@ spring:
 hibernate:
   temp:
     use_jdbc_metadata_defaults: true
+
+# Collects recent wins of top pros for the learn page. OpenDota allows 60 calls a minute and 3,000 a day.
+pro-match-engine:
+  # Pro players are seeded on this schedule even when collecting matches is turned off.
+  enabled: true
+  initial-delay: 10s
+  interval: 24h
+  players-per-position: 10
+  matches-per-player: 5
+  wins-checked: 20
+  max-match-age-days: 30
+  max-parse-requests: 30
+  parse-poll-interval: 1m
+  parse-max-polls: 15
+  # A normal call costs 1 and a parse request 10.
+  units-per-minute: 30
+  # Calls left for the users of the app; the engine waits or stops below these.
+  reserved-per-minute: 25
+  reserved-per-day: 1000

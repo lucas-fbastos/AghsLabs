@@ -1,7 +1,6 @@
 package io.luck.AghsLabs.config;
 
 import io.luck.AghsLabs.service.DbService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -12,22 +11,14 @@ import java.text.ParseException;
 @Profile({"prod","dev","local"})
 public class ApplicationConfig {
     private final DbService dbService;
-    private final String strategy;
 
-    public ApplicationConfig(
-            DbService dbService,
-            @Value("${spring.jpa.hibernate.ddl-auto}") String strategy
-    ) {
+    public ApplicationConfig(DbService dbService) {
         this.dbService = dbService;
-        this.strategy = strategy;
     }
 
     @Bean
     public boolean instantiateDatabase() throws ParseException {
-        if (!"create".equals(strategy) && !"create-drop".equals(strategy))
-            return false;
-
-        dbService.instantiateTestDatabase();
+        dbService.seedEmptyTables();
         return true;
     }
 

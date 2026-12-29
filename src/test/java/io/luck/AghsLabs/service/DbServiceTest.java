@@ -1,32 +1,44 @@
 package io.luck.AghsLabs.service;
 
+import io.luck.AghsLabs.config.ProMatchEngineProperties;
 import io.luck.AghsLabs.model.entity.Ability;
 import io.luck.AghsLabs.model.entity.ProPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaAbility;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaAbilityId;
+import io.luck.AghsLabs.providers.opendota.exception.OpenDotaException;
+import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaProPlayer;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaAbilityDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaHeroDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaItemDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaPatchDataService;
+import io.luck.AghsLabs.providers.opendota.service.OpenDotaPlayerDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaProPlayerDataService;
+import io.luck.AghsLabs.providers.opendota.service.OpenDotaQuota;
 import io.luck.AghsLabs.repository.AbilityRepository;
 import io.luck.AghsLabs.repository.HeroRepository;
+import io.luck.AghsLabs.repository.ItemRepository;
 import io.luck.AghsLabs.repository.PatchRepository;
 import io.luck.AghsLabs.repository.ProPlayerRepository;
 import io.luck.AghsLabs.repository.RoleRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class DbServiceTest {
@@ -56,7 +68,10 @@ class DbServiceTest {
                 mock(ItemSeedService.class),
                 mock(PatchRepository.class),
                 abilityRepository,
-                abilityDataService
+                abilityDataService,
+                mock(ItemRepository.class),
+                mock(OpenDotaPlayerDataService.class),
+                mock(OpenDotaPacer.class)
         );
 
         service.seedAbilities();
@@ -84,19 +99,9 @@ class DbServiceTest {
                 proPlayer(7L, "\"" + daysAgo(1) + "\"", "null", "true"),
                 proPlayer(8L, "\"" + daysAgo(1) + "\"", "true", "null")
         ));
-        var service = new DbService(
-                mock(HeroRepository.class),
-                mock(RoleRepository.class),
-                proPlayerRepository,
-                mock(OpenDotaHeroDataService.class),
-                mock(OpenDotaItemDataService.class),
-                mock(OpenDotaPatchDataService.class),
-                proPlayerDataService,
-                mock(ItemSeedService.class),
-                mock(PatchRepository.class),
-                mock(AbilityRepository.class),
-                mock(OpenDotaAbilityDataService.class)
-        );
+        var playerDataService = mock(OpenDotaPlayerDataService.class);
+        when(playerDataService.getById(1L)).thenReturn(new OpenDotaPlayer(80, 7, 9000, null, null, null));
+        var service = serviceWith(proPlayerRepository, proPlayerDataService, playerDataService);
 
         service.seedProPlayers();
 
@@ -104,6 +109,85 @@ class DbServiceTest {
         ArgumentCaptor<List<ProPlayer>> captor = ArgumentCaptor.forClass(List.class);
         verify(proPlayerRepository).saveAll(captor.capture());
         assertEquals(List.of(1L), captor.getValue().stream().map(ProPlayer::getAccountId).toList());
+        ProPlayer seeded = captor.getValue().getFirst();
+        assertEquals(7, seeded.getLeaderboardRank());
+        assertEquals(80, seeded.getRankTier());
+        assertEquals(9000, seeded.getMmrEstimate());
+    }
+
+    @Test
+    void onlyMissingProPlayersAreSeededAndFailuresAreLeftOut() {
+        var proPlayerRepository = mock(ProPlayerRepository.class);
+        var proPlayerDataService = mock(OpenDotaProPlayerDataService.class);
+        var playerDataService = mock(OpenDotaPlayerDataService.class);
+        var stored = new ProPlayer();
+        stored.setAccountId(1L);
+        when(proPlayerRepository.findAllById(List.of(1L, 2L, 3L))).thenReturn(List.of(stored));
+        when(proPlayerDataService.getProPlayers()).thenReturn(recentPlayers(1L, 2L, 3L));
+        when(playerDataService.getById(2L)).thenThrow(new OpenDotaException("down", HttpStatus.BAD_GATEWAY));
+        when(playerDataService.getById(3L)).thenReturn(new OpenDotaPlayer(80, null, null, null, null, null));
+
+        serviceWith(proPlayerRepository, proPlayerDataService, playerDataService).seedProPlayers();
+
+        verify(playerDataService, never()).getById(1L);
+        assertEquals(List.of(3L), savedIds(proPlayerRepository));
+    }
+
+    @Test
+    void playersReadBeforeTheBudgetEndedAreStored() {
+        var proPlayerRepository = mock(ProPlayerRepository.class);
+        var proPlayerDataService = mock(OpenDotaProPlayerDataService.class);
+        var playerDataService = mock(OpenDotaPlayerDataService.class);
+        when(proPlayerDataService.getProPlayers()).thenReturn(recentPlayers(1L, 2L));
+        when(playerDataService.getById(1L)).thenReturn(new OpenDotaPlayer(80, 7, null, null, null, null));
+        when(playerDataService.getById(2L)).thenThrow(new OpenDotaException("limit", HttpStatus.TOO_MANY_REQUESTS));
+        var service = serviceWith(proPlayerRepository, proPlayerDataService, playerDataService);
+
+        assertThrows(OpenDotaPacer.BudgetSpentException.class, service::seedProPlayers);
+
+        assertEquals(List.of(1L), savedIds(proPlayerRepository));
+    }
+
+    @Test
+    void startupSeedsOnlyEmptyTablesAndLeavesProPlayersToTheBackground() {
+        var heroRepository = mock(HeroRepository.class);
+        var heroDataService = mock(OpenDotaHeroDataService.class);
+        var patchRepository = mock(PatchRepository.class);
+        var patchDataService = mock(OpenDotaPatchDataService.class);
+        var proPlayerDataService = mock(OpenDotaProPlayerDataService.class);
+        when(patchRepository.count()).thenReturn(5L);
+
+        new DbService(heroRepository, mock(RoleRepository.class), mock(ProPlayerRepository.class), heroDataService,
+                mock(OpenDotaItemDataService.class), patchDataService, proPlayerDataService,
+                mock(ItemSeedService.class), patchRepository, mock(AbilityRepository.class),
+                mock(OpenDotaAbilityDataService.class), mock(ItemRepository.class),
+                mock(OpenDotaPlayerDataService.class), mock(OpenDotaPacer.class)).seedEmptyTables();
+
+        verify(heroRepository).saveAll(any());
+        verifyNoInteractions(patchDataService, proPlayerDataService);
+    }
+
+    private static DbService serviceWith(ProPlayerRepository proPlayerRepository,
+                                         OpenDotaProPlayerDataService proPlayerDataService,
+                                         OpenDotaPlayerDataService playerDataService) {
+        var pacer = new OpenDotaPacer(mock(OpenDotaQuota.class),
+                ProMatchEngineProperties.builder().unitsPerMinute(30).build(), duration -> {});
+        return new DbService(mock(HeroRepository.class), mock(RoleRepository.class), proPlayerRepository,
+                mock(OpenDotaHeroDataService.class), mock(OpenDotaItemDataService.class),
+                mock(OpenDotaPatchDataService.class), proPlayerDataService, mock(ItemSeedService.class),
+                mock(PatchRepository.class), mock(AbilityRepository.class), mock(OpenDotaAbilityDataService.class),
+                mock(ItemRepository.class), playerDataService, pacer);
+    }
+
+    private static List<Long> savedIds(ProPlayerRepository repository) {
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<ProPlayer>> captor = ArgumentCaptor.forClass(List.class);
+        verify(repository).saveAll(captor.capture());
+        return captor.getValue().stream().map(ProPlayer::getAccountId).toList();
+    }
+
+    private static List<OpenDotaProPlayer> recentPlayers(Long... accountIds) {
+        return Arrays.stream(accountIds).map(id -> proPlayer(id, "\"" + daysAgo(1) + "\"")).toList();
     }
 
     private static Instant daysAgo(int days) {
