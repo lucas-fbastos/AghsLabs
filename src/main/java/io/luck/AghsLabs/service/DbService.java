@@ -88,14 +88,14 @@ public class DbService {
     }
 
     /**
-     * The schema outlives restarts, so tables that already have rows are left alone.
+     * The schema outlives restarts, so tables that already have rows are left alone, except for new patches.
      * Pro players take minutes and are seeded in the background, see {@link #seedProPlayers()}.
      */
-    public void seedEmptyTables() {
+    public void seedTables() {
         seedIfEmpty(roleRepository, this::seedHeroRoles);
         seedIfEmpty(heroRepository, this::saveHeroesFromApi);
         seedIfEmpty(itemRepository, this::seedItems);
-        seedIfEmpty(patchRepository, this::seedPatch);
+        refreshPatches();
         seedIfEmpty(abilityRepository, this::seedAbilities);
     }
 
@@ -217,11 +217,29 @@ public class DbService {
         itemSeedService.seedItems(openDotaItemDataService.getAll().values());
     }
 
-    private void seedPatch() {
-        List<Patch> patchesToPersist = openDotaPatchDataService.getAll().stream()
+    /** Adds the patches released since the newest stored one. Stored patches are never changed. */
+    private void refreshPatches() {
+        Patch latest = patchRepository.getLatestPatch();
+        List<OpenDotaPatch> patches;
+        try {
+            patches = openDotaPatchDataService.getAll();
+        } catch (ExternalApiException | RestClientException exception) {
+            // Without any patch the app cannot work; with an outdated one it can.
+            if (latest == null) throw exception;
+            LOGGER.log(Level.WARNING, "Could not check for new patches, so " + latest.getName()
+                    + " stays the latest", exception);
+            return;
+        }
+        List<Patch> newPatches = patches.stream()
+                .filter(patch -> latest == null || patch.id() > latest.getId())
                 .map(this::toPatchEntity)
                 .toList();
-        this.patchRepository.saveAll(patchesToPersist);
+        if (newPatches.isEmpty()) {
+            LOGGER.info("No new patches");
+            return;
+        }
+        patchRepository.saveAll(newPatches);
+        LOGGER.info("Added patches " + newPatches.stream().map(Patch::getName).collect(Collectors.joining(", ")));
     }
 
     private Patch toPatchEntity(OpenDotaPatch patch) {

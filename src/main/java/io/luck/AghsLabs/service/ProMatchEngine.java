@@ -3,6 +3,7 @@ package io.luck.AghsLabs.service;
 import io.luck.AghsLabs.config.ProMatchEngineProperties;
 import io.luck.AghsLabs.model.Enums.MatchRequestStatus;
 import io.luck.AghsLabs.model.Enums.ProPlayerRole;
+import io.luck.AghsLabs.model.Match;
 import io.luck.AghsLabs.model.entity.ProPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchCandidate;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchDetails;
@@ -36,8 +37,6 @@ public class ProMatchEngine {
 
     private static final int POSITIONS = 5;
     private static final int PARSE_REQUEST_UNITS = 10;
-    /** Practice (used by most tournaments), tournament and ranked. */
-    private static final Set<Integer> LOBBY_TYPES = Set.of(1, 2, 7);
     private static final int SAFE_LANE = 1;
     private static final int MID_LANE = 2;
     private static final int OFF_LANE = 3;
@@ -97,7 +96,7 @@ public class ProMatchEngine {
     private void collectMatches(ProPlayer player, Map<Integer, Integer> playersByPosition, Set<Long> unparsed) {
         List<OpenDotaPlayerMatchCandidate> wins = pacer.call(1, () -> matchDataService.getRecentWins(
                         player.getAccountId(), properties.winsChecked(), properties.maxMatchAgeDays())).stream()
-                .filter(win -> win.matchId() != null && LOBBY_TYPES.contains(win.lobbyType()))
+                .filter(win -> win.matchId() != null && Match.PRO_MATCH.test(win))
                 .toList();
         Integer position = positionOf(player, wins);
         if (position == null || isFull(position, playersByPosition)) return;

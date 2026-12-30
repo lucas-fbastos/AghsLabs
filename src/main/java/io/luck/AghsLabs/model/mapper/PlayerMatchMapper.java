@@ -18,6 +18,7 @@ public final class PlayerMatchMapper {
                                             Streak heroStreak) {
         return PlayerMatch.builder()
                 .matchId(match.matchId())
+                .playerSlot(match.playerSlot())
                 .hero(HeroMapper.toSummary(match.heroId(), heroesById))
                 .result(toResult(match))
                 .gameMode(GameMode.getById(match.gameMode()).orElse(GameMode.UNKNOWN))

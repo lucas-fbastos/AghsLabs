@@ -18,7 +18,7 @@ public class ApplicationConfig {
 
     @Bean
     public boolean instantiateDatabase() throws ParseException {
-        dbService.seedEmptyTables();
+        dbService.seedTables();
         return true;
     }
 
