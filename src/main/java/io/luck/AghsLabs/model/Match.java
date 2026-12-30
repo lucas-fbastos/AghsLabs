@@ -3,6 +3,7 @@ package io.luck.AghsLabs.model;
 import io.luck.AghsLabs.model.Enums.GameMode;
 import io.luck.AghsLabs.model.MatchDetailsData.*;
 import io.luck.AghsLabs.model.dtos.MatchInsights;
+import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchCandidate;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
@@ -11,6 +12,7 @@ import lombok.Builder;
 import java.time.Duration;
 import java.util.Set;
 import java.util.List;
+import java.util.function.Predicate;
 import java.math.BigInteger;
 import tools.jackson.databind.JsonNode;
 
@@ -20,6 +22,25 @@ import tools.jackson.databind.JsonNode;
 @AllArgsConstructor
 @Builder
 public class Match {
+    private static final int UNRANKED_LOBBY = 0;
+    /** Practice (used by most tournaments), tournament and ranked. */
+    private static final Set<Integer> PRO_LOBBIES = Set.of(1, 2, 7);
+
+    /** The matches we collect of professional players. */
+    public static final Predicate<OpenDotaPlayerMatchCandidate> PRO_MATCH =
+            match -> match.lobbyType() != null && PRO_LOBBIES.contains(match.lobbyType());
+
+    /** Turbo is played in the same lobby, so only the game mode tells them apart. */
+    public static final Predicate<OpenDotaPlayerMatchCandidate> UNRANKED_MATCH =
+            match -> Integer.valueOf(UNRANKED_LOBBY).equals(match.lobbyType())
+                    && GameMode.getById(match.gameMode()).orElse(null) != GameMode.TURBO;
+
+    /**
+     * The matches a learner can compare with those of a professional player. To allow another kind, such as
+     * Turbo, add it with {@code or}; OpenDota also leaves Turbo out unless it is asked with {@code significant=0}.
+     */
+    public static final Predicate<OpenDotaPlayerMatchCandidate> LEARNER_MATCH = PRO_MATCH.or(UNRANKED_MATCH);
+
     private Integer version;
     private Long matchId;
     private Long averageMmr;

@@ -2,10 +2,12 @@ package io.luck.AghsLabs.service;
 
 import io.luck.AghsLabs.config.ProMatchEngineProperties;
 import io.luck.AghsLabs.model.entity.Ability;
+import io.luck.AghsLabs.model.entity.Patch;
 import io.luck.AghsLabs.model.entity.ProPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaAbility;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaAbilityId;
 import io.luck.AghsLabs.providers.opendota.exception.OpenDotaException;
+import io.luck.AghsLabs.providers.opendota.model.OpenDotaPatch;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaProPlayer;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaAbilityDataService;
@@ -28,6 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -149,22 +152,71 @@ class DbServiceTest {
     }
 
     @Test
-    void startupSeedsOnlyEmptyTablesAndLeavesProPlayersToTheBackground() {
+    void startupSeedsEmptyTablesAndLeavesProPlayersToTheBackground() {
         var heroRepository = mock(HeroRepository.class);
         var heroDataService = mock(OpenDotaHeroDataService.class);
         var patchRepository = mock(PatchRepository.class);
         var patchDataService = mock(OpenDotaPatchDataService.class);
         var proPlayerDataService = mock(OpenDotaProPlayerDataService.class);
-        when(patchRepository.count()).thenReturn(5L);
+        when(patchRepository.getLatestPatch()).thenReturn(patch(61));
 
         new DbService(heroRepository, mock(RoleRepository.class), mock(ProPlayerRepository.class), heroDataService,
                 mock(OpenDotaItemDataService.class), patchDataService, proPlayerDataService,
                 mock(ItemSeedService.class), patchRepository, mock(AbilityRepository.class),
                 mock(OpenDotaAbilityDataService.class), mock(ItemRepository.class),
-                mock(OpenDotaPlayerDataService.class), mock(OpenDotaPacer.class)).seedEmptyTables();
+                mock(OpenDotaPlayerDataService.class), mock(OpenDotaPacer.class)).seedTables();
 
         verify(heroRepository).saveAll(any());
-        verifyNoInteractions(patchDataService, proPlayerDataService);
+        verifyNoInteractions(proPlayerDataService);
+    }
+
+    @Test
+    void startupAddsOnlyPatchesNewerThanTheStoredOnes() {
+        assertEquals(List.of(62, 63), patchesAddedAtStartup(patch(61), 60, 61, 62, 63));
+        assertEquals(List.of(), patchesAddedAtStartup(patch(61), 60, 61));
+        assertEquals(List.of(60, 61), patchesAddedAtStartup(null, 60, 61));
+    }
+
+    @Test
+    void startupSurvivesAFailedPatchCheckOnlyWhenPatchesAreStored() {
+        var patchRepository = mock(PatchRepository.class);
+        var patchDataService = mock(OpenDotaPatchDataService.class);
+        when(patchDataService.getAll()).thenThrow(new OpenDotaException("down", HttpStatus.BAD_GATEWAY));
+        var service = serviceWith(patchRepository, patchDataService);
+
+        assertThrows(OpenDotaException.class, service::seedTables);
+
+        when(patchRepository.getLatestPatch()).thenReturn(patch(61));
+        service.seedTables();
+        verify(patchRepository, never()).saveAll(any());
+    }
+
+    private static List<Integer> patchesAddedAtStartup(Patch latest, Integer... available) {
+        var patchRepository = mock(PatchRepository.class);
+        var patchDataService = mock(OpenDotaPatchDataService.class);
+        when(patchRepository.getLatestPatch()).thenReturn(latest);
+        when(patchDataService.getAll()).thenReturn(Arrays.stream(available)
+                .map(id -> OpenDotaPatch.builder().id(id).name("7." + id).build()).toList());
+        List<Integer> added = new ArrayList<>();
+        when(patchRepository.saveAll(any())).thenAnswer(call -> {
+            Iterable<Patch> saved = call.getArgument(0);
+            saved.forEach(patch -> added.add(patch.getId()));
+            return List.of();
+        });
+        serviceWith(patchRepository, patchDataService).seedTables();
+        return added;
+    }
+
+    private static Patch patch(int id) {
+        return Patch.builder().id(id).name("7." + id).build();
+    }
+
+    private static DbService serviceWith(PatchRepository patchRepository, OpenDotaPatchDataService patchDataService) {
+        return new DbService(mock(HeroRepository.class), mock(RoleRepository.class), mock(ProPlayerRepository.class),
+                mock(OpenDotaHeroDataService.class), mock(OpenDotaItemDataService.class), patchDataService,
+                mock(OpenDotaProPlayerDataService.class), mock(ItemSeedService.class), patchRepository,
+                mock(AbilityRepository.class), mock(OpenDotaAbilityDataService.class), mock(ItemRepository.class),
+                mock(OpenDotaPlayerDataService.class), mock(OpenDotaPacer.class));
     }
 
     private static DbService serviceWith(ProPlayerRepository proPlayerRepository,

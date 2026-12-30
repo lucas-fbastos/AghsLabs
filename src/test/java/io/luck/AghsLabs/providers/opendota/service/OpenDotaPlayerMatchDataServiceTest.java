@@ -89,6 +89,28 @@ class OpenDotaPlayerMatchDataServiceTest {
     }
 
     @Test
+    void heroMatchesFilterByHeroAndPatchAndAskForTheModeFields() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://api.opendota.test/api/");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(allOf(
+                        containsString("/players/42/matches"), containsString("hero_id=7"),
+                        containsString("patch=61"), containsString("limit=50"),
+                        not(containsString("significant")),
+                        containsString("project=lobby_type"), containsString("project=game_mode"),
+                        containsString("project=player_slot"), containsString("project=leaver_status"))))
+                .andRespond(withSuccess("""
+                        [{"match_id":99,"player_slot":128,"lobby_type":0,"game_mode":22}]
+                        """, MediaType.APPLICATION_JSON));
+
+        var match = new OpenDotaPlayerMatchDataService(builder.build())
+                .getPlayerHeroMatches(42L, 7L, 61, 50).getFirst();
+
+        assertEquals(128, match.playerSlot());
+        assertEquals(0, match.lobbyType());
+        server.verify();
+    }
+
+    @Test
     void onlyTheAllModesRatioAsksOpenDotaToIncludeTurbo() {
         RestClient.Builder builder = RestClient.builder().baseUrl("https://api.opendota.test/api/");
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

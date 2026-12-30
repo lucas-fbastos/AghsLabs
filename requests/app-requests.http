@@ -18,6 +18,18 @@ Accept: application/json
 GET {{baseUrl}}/match/{{matchId}}/wards
 Accept: application/json
 
+### Get recent wins of pro players with a hero
+GET {{baseUrl}}/learn/pro-matches?heroId=2
+Accept: application/json
+
+### Get the player's own matches with a hero, to compare with a pro
+GET {{baseUrl}}/learn/players/{{playerId}}/matches?heroId=2
+Accept: application/json
+
+### Get the two players of a comparison
+GET {{baseUrl}}/compare/players/{{playerId}}/86745912/profiles
+Accept: application/json
+
 ### Get live matches
 GET {{baseUrl}}/matches/live?limit=10
 Accept: application/json

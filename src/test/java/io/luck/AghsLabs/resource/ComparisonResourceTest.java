@@ -1,7 +1,10 @@
 package io.luck.AghsLabs.resource;
 
 import io.luck.AghsLabs.model.dtos.ComparisonDtos.ComparisonOverview;
+import io.luck.AghsLabs.model.dtos.ComparisonDtos.ComparisonPlayer;
+import io.luck.AghsLabs.model.dtos.ComparisonDtos.ComparisonProfiles;
 import io.luck.AghsLabs.model.dtos.ComparisonDtos.DeepComparison;
+import io.luck.AghsLabs.resource.exceptions.ResourceExceptionHandler;
 import io.luck.AghsLabs.service.ComparisonService;
 import io.luck.AghsLabs.service.DeepComparisonService;
 import org.junit.jupiter.api.Test;
@@ -13,6 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -50,6 +54,27 @@ class ComparisonResourceTest {
                 .andExpect(jsonPath("$.pairs").isArray())
                 .andExpect(jsonPath("$.warnings").isArray());
         verify(comparisonService).getOverview(1L, 2L, 30, 10);
+    }
+
+    @Test
+    void profilesReturnBothPlayersAndRejectInvalidPairs() throws Exception {
+        var comparisonService = mock(ComparisonService.class);
+        when(comparisonService.getProfiles(1L, 2L)).thenReturn(ComparisonProfiles.builder()
+                .left(ComparisonPlayer.builder().accountId(1L).build())
+                .right(ComparisonPlayer.builder().accountId(2L).pro(true).build())
+                .build());
+        var mvc = MockMvcBuilders.standaloneSetup(
+                        new ComparisonResource(comparisonService, mock(DeepComparisonService.class)))
+                .setControllerAdvice(new ResourceExceptionHandler(List.of())).build();
+
+        mvc.perform(get("/compare/players/1/1/profiles")).andExpect(status().isBadRequest());
+        mvc.perform(get("/compare/players/0/2/profiles")).andExpect(status().isBadRequest());
+        verifyNoInteractions(comparisonService);
+
+        mvc.perform(get("/compare/players/1/2/profiles"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.left.accountId").value(1))
+                .andExpect(jsonPath("$.right.pro").value(true));
     }
 
     @Test

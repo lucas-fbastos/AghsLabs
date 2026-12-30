@@ -89,7 +89,7 @@ class PlayerOverviewResourceTest {
                   "currentStreak": {"type": "WIN", "count": 1, "atLeast": false, "highlight": false},
                   "recentForm": {"games": 1, "wins": 1, "losses": 0, "winRate": 1.0, "winRateDelta": null,
                                  "results": ["WIN"]},
-                  "matches": [{"matchId": 9, "hero": {"id": 33, "localizedName": null, "image": null},
+                  "matches": [{"matchId": 9, "playerSlot": 0, "hero": {"id": 33, "localizedName": null, "image": null},
                                "result": "WIN", "gameMode": "TURBO", "startTime": 1797332770,
                                "durationSeconds": 2176, "kills": 4, "deaths": 2, "assists": 10, "kda": 7.0,
                                "goldPerMinute": 393, "xpPerMinute": null, "lastHits": 209,

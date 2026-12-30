@@ -38,6 +38,11 @@ public class OpenDotaPlayerMatchDataService {
     private static final String[] RECENT_WINS_PROJECT = {
             "match_id", "version", "lobby_type", "lane_role", "hero_id", "start_time"
     };
+    private static final String[] HERO_MATCHES_PROJECT = {
+            "match_id", "player_slot", "radiant_win", "duration", "game_mode", "lobby_type",
+            "hero_id", "start_time", "leaver_status", "kills", "deaths", "assists",
+            "last_hits", "gold_per_min", "xp_per_min"
+    };
 
     private final RestClient restClient;
 
@@ -76,6 +81,24 @@ public class OpenDotaPlayerMatchDataService {
                         .queryParam("limit", limit)
                         .queryParam("significant", 0)
                         .queryParam("project", (Object[]) OVERVIEW_PROJECT)
+                        .build(playerId))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+    }
+
+    /** Newest first, and only of one patch. Leaves out Turbo, like {@link #getPlayerMatches}. */
+    @Cacheable(cacheNames = CacheConfig.PLAYER_MATCH_CANDIDATES,
+            key = "'hero:' + #playerId + ':' + #heroId + ':' + #patchId + ':' + #limit",
+            unless = "#result == null || #result.isEmpty()")
+    public List<OpenDotaPlayerMatchCandidate> getPlayerHeroMatches(@NonNull Long playerId, long heroId,
+                                                                   int patchId, int limit) {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("players/{playerId}/matches")
+                        .queryParam("hero_id", heroId)
+                        .queryParam("patch", patchId)
+                        .queryParam("limit", limit)
+                        .queryParam("project", (Object[]) HERO_MATCHES_PROJECT)
                         .build(playerId))
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});

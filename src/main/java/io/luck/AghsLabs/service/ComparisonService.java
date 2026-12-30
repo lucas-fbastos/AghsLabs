@@ -57,8 +57,7 @@ public class ComparisonService {
 
         Player leftPlayer = requirePlayer(leftId);
         Player rightPlayer = requirePlayer(rightId);
-        Map<Long, ProPlayer> prosById = proPlayerRepository.findAllById(Set.of(leftId, rightId)).stream()
-                .collect(Collectors.toMap(ProPlayer::getAccountId, Function.identity()));
+        Map<Long, ProPlayer> prosById = prosById(leftId, rightId);
 
         List<OpenDotaPlayerMatchCandidate> rawLeft = safeList(matchDataService.getPlayerMatches(leftId, candidateLimit));
         List<OpenDotaPlayerMatchCandidate> rawRight = safeList(matchDataService.getPlayerMatches(rightId, candidateLimit));
@@ -105,6 +104,21 @@ public class ComparisonService {
     }
 
 
+
+    public ComparisonProfiles getProfiles(Long leftId, Long rightId) {
+        Player leftPlayer = requirePlayer(leftId);
+        Player rightPlayer = requirePlayer(rightId);
+        Map<Long, ProPlayer> prosById = prosById(leftId, rightId);
+        return ComparisonProfiles.builder()
+                .left(toComparisonPlayer(leftPlayer, prosById.get(leftId)))
+                .right(toComparisonPlayer(rightPlayer, prosById.get(rightId)))
+                .build();
+    }
+
+    private Map<Long, ProPlayer> prosById(Long leftId, Long rightId) {
+        return proPlayerRepository.findAllById(Set.of(leftId, rightId)).stream()
+                .collect(Collectors.toMap(ProPlayer::getAccountId, Function.identity()));
+    }
 
     private Player requirePlayer(Long playerId) {
         Player player = playerService.getPlayerById(playerId);

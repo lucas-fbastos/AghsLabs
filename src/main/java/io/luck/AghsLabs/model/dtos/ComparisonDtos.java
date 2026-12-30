@@ -31,6 +31,13 @@ public final class ComparisonDtos {
             String teamTag
     ) {}
 
+    /** The two players alone, for comparing one chosen pair of matches. */
+    @Builder
+    public record ComparisonProfiles(
+            ComparisonPlayer left,
+            ComparisonPlayer right
+    ) {}
+
     @Builder
     public record HeroAggregate(
             Long heroId,

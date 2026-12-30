@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class ComparisonServiceTest {
@@ -61,6 +62,21 @@ class ComparisonServiceTest {
         assertFalse(result.leftPlayer().pro());
         assertTrue(result.rightPlayer().pro());
         assertEquals("Team", result.rightPlayer().teamName());
+    }
+
+    @Test
+    void profilesNeedNoMatches() {
+        var pro = new ProPlayer();
+        pro.setAccountId(2L);
+        pro.setTeamName("Team");
+        when(proPlayerRepository.findAllById(Set.of(1L, 2L))).thenReturn(List.of(pro));
+
+        var result = service.getProfiles(1L, 2L);
+
+        assertEquals("Me", result.left().personaName());
+        assertFalse(result.left().pro());
+        assertEquals("Team", result.right().teamName());
+        verifyNoInteractions(matchDataService);
     }
 
     private Player player(Long accountId, String name) {

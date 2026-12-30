@@ -79,6 +79,7 @@ public final class PlayerOverviewDtos {
     @Builder
     public record PlayerMatch(
             Long matchId,
+            Integer playerSlot,
             HeroSummary hero,
             MatchResult result,
             GameMode gameMode,

@@ -2,6 +2,7 @@ package io.luck.AghsLabs.resource;
 
 import io.luck.AghsLabs.exception.BadRequestException;
 import io.luck.AghsLabs.model.dtos.ComparisonDtos.ComparisonOverview;
+import io.luck.AghsLabs.model.dtos.ComparisonDtos.ComparisonProfiles;
 import io.luck.AghsLabs.model.dtos.ComparisonDtos.DeepComparison;
 import io.luck.AghsLabs.service.ComparisonService;
 import io.luck.AghsLabs.service.DeepComparisonService;
@@ -36,6 +37,13 @@ public class ComparisonResource {
         validateOverviewRequest(leftId, rightId, candidateLimit, pairLimit);
 
         return comparisonService.getOverview(leftId, rightId, candidateLimit, pairLimit);
+    }
+
+    @GetMapping("/players/{leftId}/{rightId}/profiles")
+    public ComparisonProfiles getProfiles(@PathVariable Long leftId, @PathVariable Long rightId) {
+        validatePlayersId(leftId, rightId);
+
+        return comparisonService.getProfiles(leftId, rightId);
     }
 
     @GetMapping("/matches")
