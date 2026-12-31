@@ -42,6 +42,10 @@ public class PlayerSearchResource {
         if (query.length() < MIN_QUERY_LENGTH || query.length() > MAX_QUERY_LENGTH) {
             throw new BadRequestException("Query parameter 'q' must contain between 2 and 64 characters");
         }
+        // PostgreSQL refuses a NUL character, and no name contains any other control character.
+        if (query.chars().anyMatch(Character::isISOControl)) {
+            throw new BadRequestException("Query parameter 'q' must not contain control characters");
+        }
         return query;
     }
 }
