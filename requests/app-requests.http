@@ -10,6 +10,10 @@ Accept: application/json
 GET {{baseUrl}}/matches/details/{{matchId}}
 Accept: application/json
 
+### Get the lineups and scores of up to 5 matches
+GET {{baseUrl}}/matches/overviews?ids={{matchId}}
+Accept: application/json
+
 ### Get match chat and word counts
 GET {{baseUrl}}/match/{{matchId}}/chat
 Accept: application/json
