@@ -41,6 +41,23 @@ class ProPlayerRepositoryTest {
     }
 
     @Test
+    void searchTreatsWildcardsAndSqlAsPlainText() {
+        proPlayerRepository.saveAllAndFlush(List.of(
+                player(1L, "100% real", null, null, null),
+                player(2L, "snake_case", null, null, null),
+                player(3L, "someone", null, null, null)
+        ));
+
+        assertEquals(List.of(1L), accountIds("0%"));
+        assertEquals(List.of(2L), accountIds("e_"));
+        assertEquals(List.of(), accountIds("' or 1=1 --"));
+    }
+
+    private List<Long> accountIds(String query) {
+        return proPlayerRepository.search(query, PageRequest.of(0, 10)).stream().map(ProPlayer::getAccountId).toList();
+    }
+
+    @Test
     void searchOrdersExactPersonaThenPrefixThenGeneralMatches() {
         proPlayerRepository.saveAllAndFlush(List.of(
                 player(90L, "mIrAcLe", "unrelated", "unrelated", "unrelated"),

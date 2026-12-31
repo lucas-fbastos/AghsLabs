@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class OpenDotaPlayerMatchDataService {
@@ -130,6 +131,23 @@ public class OpenDotaPlayerMatchDataService {
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {});
         return wins == null ? List.of() : wins;
+    }
+
+    /** Newest first, like {@link #getRecentWins} but of any age. A hero of 0 stands for any. */
+    @Cacheable(cacheNames = CacheConfig.PLAYER_MATCH_CANDIDATES,
+            key = "'wins:' + #playerId + ':' + #heroId + ':' + #limit",
+            unless = "#result == null || #result.isEmpty()")
+    public List<OpenDotaPlayerMatchCandidate> getWins(long playerId, long heroId, int limit) {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("players/{playerId}/matches")
+                        .queryParam("win", 1)
+                        .queryParamIfPresent("hero_id", heroId == 0 ? Optional.empty() : Optional.of(heroId))
+                        .queryParam("limit", limit)
+                        .queryParam("project", (Object[]) RECENT_WINS_PROJECT)
+                        .build(playerId))
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
     }
 
     public OpenDotaPlayerRatio getPlayerRatio(@NonNull Long playerId){

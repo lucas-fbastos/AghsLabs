@@ -4,10 +4,14 @@ import io.luck.AghsLabs.model.Enums.MatchRequestStatus;
 import io.luck.AghsLabs.model.Match;
 import io.luck.AghsLabs.model.MatchChat;
 import io.luck.AghsLabs.model.MatchWards;
+import io.luck.AghsLabs.model.dtos.MatchOverview;
 import io.luck.AghsLabs.model.dtos.MatchRequestStatusResponse;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerRatio;
+import io.luck.AghsLabs.resource.exceptions.ResourceExceptionHandler;
 import io.luck.AghsLabs.service.MatchService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -17,10 +21,12 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class MatchResourceTest {
@@ -107,6 +113,30 @@ class MatchResourceTest {
                 .andReturn().getResponse().getContentAsString();
         var jsonMapper = JsonMapper.builder().build();
         assertEquals(jsonMapper.readTree("{\"matchId\":123,\"status\":\"PENDING\"}"), jsonMapper.readTree(body));
+    }
+
+    @Test
+    void overviewsAreReturnedForSeveralMatches() throws Exception {
+        var service = mock(MatchService.class);
+        when(service.getMatchOverviews(List.of(2L, 1L))).thenReturn(List.of(
+                MatchOverview.builder().matchId(2L).build(), MatchOverview.builder().matchId(1L).build()));
+        var mvc = MockMvcBuilders.standaloneSetup(new MatchResource(service)).build();
+
+        mvc.perform(get("/matches/overviews?ids=2,1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].matchId").value(2))
+                .andExpect(jsonPath("$[1].matchId").value(1));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "?ids=", "?ids=1,2,3,4,5,6", "?ids=1,0", "?ids=abc"})
+    void overviewsNeedOneToFiveValidIds(String query) throws Exception {
+        var service = mock(MatchService.class);
+        var mvc = MockMvcBuilders.standaloneSetup(new MatchResource(service))
+                .setControllerAdvice(new ResourceExceptionHandler(List.of())).build();
+
+        mvc.perform(get("/matches/overviews" + query)).andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
     }
 
     @Test

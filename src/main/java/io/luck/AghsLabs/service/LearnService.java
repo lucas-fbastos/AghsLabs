@@ -36,7 +36,8 @@ import java.util.stream.Collectors;
 public class LearnService {
 
     private static final Logger LOGGER = Logger.getLogger(LearnService.class.getName());
-    private static final PageRequest NEWEST = PageRequest.of(0, 6);
+    static final int SAMPLE_SIZE = 6;
+    private static final PageRequest NEWEST = PageRequest.of(0, SAMPLE_SIZE);
     private static final int PLAYER_MATCHES = 20;
     /** More than are returned, because some are left out afterwards. */
     private static final int PLAYER_MATCHES_CHECKED = 50;
@@ -105,7 +106,7 @@ public class LearnService {
     }
 
     /** Only IDs are stored, so the numbers come from OpenDota, for all matches at once. */
-    private List<LearnProMatch> toProMatches(List<ProMatchPlayer> entries) {
+    List<LearnProMatch> toProMatches(List<ProMatchPlayer> entries) {
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var matches = entries.stream()
                     .map(entry -> CompletableFuture.supplyAsync(() -> toProMatch(entry), executor))

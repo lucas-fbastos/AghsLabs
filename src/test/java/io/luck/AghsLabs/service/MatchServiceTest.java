@@ -2,9 +2,11 @@ package io.luck.AghsLabs.service;
 
 import io.luck.AghsLabs.model.Enums.Faction;
 import io.luck.AghsLabs.model.MatchChat;
+import io.luck.AghsLabs.model.dtos.MatchOverview;
 import io.luck.AghsLabs.model.MatchWards;
 import io.luck.AghsLabs.model.entity.Hero;
 import io.luck.AghsLabs.model.entity.Item;
+import io.luck.AghsLabs.providers.opendota.exception.OpenDotaException;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchDetailsData;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchDetails;
@@ -14,6 +16,7 @@ import io.luck.AghsLabs.providers.opendota.service.OpenDotaMatchRequestDataServi
 import io.luck.AghsLabs.repository.MatchRequestRepository;
 import io.luck.AghsLabs.repository.HeroRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 
 import java.util.Arrays;
 import java.util.List;
@@ -146,5 +149,53 @@ class MatchServiceTest {
         assertEquals(42L, itemSlots.getFirst().getItemId());
         for (int slot = 1; slot < itemSlots.size(); slot++) assertNull(itemSlots.get(slot));
         verify(items).getAllById(Set.of(42L));
+    }
+
+    @Test
+    void overviewsKeepTheirOrderAndLeaveOutMatchesThatCannotBeLoaded() {
+        var provider = mock(OpenDotaPlayerMatchDataService.class);
+        var heroes = mock(HeroService.class);
+        var service = new MatchService(heroes, mock(HeroRepository.class), mock(ItemService.class),
+                new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
+                mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
+        when(heroes.getAllById(Set.of(7L, 8L, 9L))).thenReturn(List.of(
+                Hero.builder().id(7L).localizedName("Drow Ranger").build(),
+                Hero.builder().id(8L).localizedName("Juggernaut").build()));
+        when(provider.getMatchDetails(2L)).thenReturn(overviewDetails(2L));
+        when(provider.getMatchDetails(1L)).thenReturn(overviewDetails(1L));
+        when(provider.getMatchDetails(3L)).thenThrow(new OpenDotaException("live", HttpStatus.NOT_FOUND));
+        when(provider.getMatchDetails(4L)).thenReturn(OpenDotaPlayerMatchDetails.builder().matchId(4L).build());
+        when(provider.getMatchDetails(5L)).thenReturn(
+                OpenDotaPlayerMatchDetails.builder().matchId(5L).players(List.of()).build());
+
+        var overviews = service.getMatchOverviews(List.of(2L, 3L, 4L, 5L, 1L));
+
+        assertEquals(List.of(2L, 1L), overviews.stream().map(MatchOverview::matchId).toList());
+        var overview = overviews.getFirst();
+        assertEquals(1800L, overview.durationSeconds());
+        var winner = overview.teams().getFirst();
+        assertEquals(Faction.DIRE, winner.side());
+        assertEquals(30, winner.score());
+        assertEquals("Juggernaut", winner.players().getFirst().hero().localizedName());
+        assertEquals(1128L, winner.players().getFirst().accountId());
+        // A hero that is not stored yet keeps its ID.
+        assertEquals(List.of(8L, 9L), winner.players().stream().map(player -> player.hero().id()).toList());
+        assertEquals("Drow Ranger", overview.teams().getLast().players().getFirst().hero().localizedName());
+    }
+
+    private static OpenDotaPlayerMatchDetails overviewDetails(long matchId) {
+        return OpenDotaPlayerMatchDetails.builder()
+                .matchId(matchId).duration(1800L).gameMode(22).radiantWin(false).radiantScore(10).direScore(30)
+                .players(List.of(overviewPlayer(0, 7L, 5), overviewPlayer(128, 8L, 20), overviewPlayer(129, 9L, 1)))
+                .build();
+    }
+
+    private static OpenDotaMatchPlayer overviewPlayer(int slot, long heroId, int kills) {
+        return OpenDotaMatchPlayer.builder()
+                .playerSlot(slot).accountId(1000L + slot).heroId(heroId).isRadiant(slot < 128).radiantWin(false)
+                .kills(kills).assists(1).deaths(2).denies(0).lastHits(100)
+                .gold(1000L).goldSpent(5000L).goldPerMin(400).xpPerMin(500).level(20)
+                .heroHealing(0L).heroDamage(kills * 1000L)
+                .build();
     }
 }

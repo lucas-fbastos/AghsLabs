@@ -1,9 +1,11 @@
 package io.luck.AghsLabs.service;
 
 import io.luck.AghsLabs.exception.BadRequestException;
+import io.luck.AghsLabs.exception.ExternalApiException;
 import io.luck.AghsLabs.exception.ResourceNotFoundException;
 import io.luck.AghsLabs.model.*;
 import io.luck.AghsLabs.model.Enums.MatchRequestStatus;
+import io.luck.AghsLabs.model.dtos.MatchOverview;
 import io.luck.AghsLabs.model.dtos.MatchRequestStatusResponse;
 import io.luck.AghsLabs.model.entity.MatchRequest;
 import io.luck.AghsLabs.providers.opendota.exception.OpenDotaException;
@@ -16,20 +18,29 @@ import io.luck.AghsLabs.repository.HeroRepository;
 import io.luck.AghsLabs.model.entity.Hero;
 import io.luck.AghsLabs.model.entity.Item;
 import io.luck.AghsLabs.model.mapper.MatchDetailsMapper;
+import io.luck.AghsLabs.model.mapper.MatchOverviewMapper;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatch;
+import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchDetails;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerRatio;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaLiveDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaPlayerMatchDataService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 import java.util.function.Function;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 @Service
 public class MatchService {
+
+    private static final Logger LOGGER = Logger.getLogger(MatchService.class.getName());
 
     private final HeroService heroService;
     private final HeroRepository heroRepository;
@@ -92,7 +103,33 @@ public class MatchService {
     }
 
     public Match getMatchDetails(Long matchId) {
-        var openDotaMatchDetails = openDotaPlayerMatchDataService.getMatchDetails(matchId);
+        return toMatch(openDotaPlayerMatchDataService.getMatchDetails(matchId));
+    }
+
+    /** In the given order. Leaves out matches that could not be loaded, such as live ones. */
+    public List<MatchOverview> getMatchOverviews(List<Long> matchIds) {
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var overviews = matchIds.stream()
+                    .distinct()
+                    .map(matchId -> CompletableFuture.supplyAsync(() -> getMatchOverview(matchId), executor))
+                    .toList();
+            return overviews.stream().map(CompletableFuture::join).flatMap(Optional::stream).toList();
+        }
+    }
+
+    private Optional<MatchOverview> getMatchOverview(Long matchId) {
+        OpenDotaPlayerMatchDetails details;
+        try {
+            details = openDotaPlayerMatchDataService.getMatchDetails(matchId);
+        } catch (ExternalApiException | RestClientException exception) {
+            LOGGER.log(Level.WARNING, "Leaving out match " + matchId + ", which could not be loaded", exception);
+            return Optional.empty();
+        }
+        if (details == null || details.players() == null || details.players().isEmpty()) return Optional.empty();
+        return Optional.of(MatchOverviewMapper.convert(toMatch(details)));
+    }
+
+    private Match toMatch(OpenDotaPlayerMatchDetails openDotaMatchDetails) {
         var players = openDotaMatchDetails.players();
 
         var heroIds = players.stream()

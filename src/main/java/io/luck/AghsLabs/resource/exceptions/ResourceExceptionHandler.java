@@ -5,6 +5,7 @@ import io.luck.AghsLabs.exception.ExternalApiException;
 import io.luck.AghsLabs.exception.ExternalApiExceptionMapper;
 import io.luck.AghsLabs.exception.ExternalApiExceptionMapper.MappedError;
 import io.luck.AghsLabs.exception.BadRequestException;
+import io.luck.AghsLabs.exception.QuotaReservedException;
 import io.luck.AghsLabs.exception.ResourceNotFoundException;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -58,6 +59,12 @@ public class ResourceExceptionHandler {
     public ResponseEntity<StandardError> badRequest(BadRequestException e){
         StandardError error = new StandardError(HttpStatus.BAD_REQUEST.value(), e.getMessage(), System.currentTimeMillis());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    }
+
+    @ExceptionHandler(QuotaReservedException.class)
+    public ResponseEntity<StandardError> quotaReserved(QuotaReservedException e){
+        StandardError error = new StandardError(HttpStatus.TOO_MANY_REQUESTS.value(), e.getMessage(), System.currentTimeMillis());
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(error);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

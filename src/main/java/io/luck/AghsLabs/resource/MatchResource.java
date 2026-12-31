@@ -1,6 +1,8 @@
 package io.luck.AghsLabs.resource;
 
+import io.luck.AghsLabs.exception.BadRequestException;
 import io.luck.AghsLabs.model.*;
+import io.luck.AghsLabs.model.dtos.MatchOverview;
 import io.luck.AghsLabs.model.dtos.MatchRequestStatusResponse;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerRatio;
 import io.luck.AghsLabs.service.MatchService;
@@ -16,6 +18,9 @@ import java.util.Set;
 
 @RestController
 public class MatchResource {
+
+    /** Each one can cost a call to OpenDota, which limits them per minute. */
+    private static final int MAX_OVERVIEWS = 5;
 
     private final MatchService matchService;
 
@@ -40,6 +45,14 @@ public class MatchResource {
            return ResponseEntity.ok(match);
        else
            return ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/matches/overviews")
+    public List<MatchOverview> getMatchOverviews(@RequestParam List<Long> ids) {
+        if (ids.isEmpty() || ids.size() > MAX_OVERVIEWS)
+            throw new BadRequestException("Pass 1 to " + MAX_OVERVIEWS + " ids");
+        if (ids.stream().anyMatch(id -> id == null || id <= 0)) throw new BadRequestException("ids must be positive");
+        return this.matchService.getMatchOverviews(ids);
     }
 
     @GetMapping("/match/{id}/chat")

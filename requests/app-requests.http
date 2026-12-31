@@ -10,6 +10,23 @@ Accept: application/json
 GET {{baseUrl}}/matches/details/{{matchId}}
 Accept: application/json
 
+### Get the lineups and scores of up to 5 matches
+GET {{baseUrl}}/matches/overviews?ids={{matchId}}
+Accept: application/json
+
+### Get saved matches
+GET {{baseUrl}}/player/{{playerId}}/liked-matches
+Accept: application/json
+
+### Save a match
+POST {{baseUrl}}/player/{{playerId}}/liked-matches
+Content-Type: application/json
+
+{"matchId": {{matchId}}}
+
+### Remove a saved match
+DELETE {{baseUrl}}/player/{{playerId}}/liked-matches/{{matchId}}
+
 ### Get match chat and word counts
 GET {{baseUrl}}/match/{{matchId}}/chat
 Accept: application/json
@@ -20,6 +37,14 @@ Accept: application/json
 
 ### Get recent wins of pro players with a hero
 GET {{baseUrl}}/learn/pro-matches?heroId=2
+Accept: application/json
+
+### Search the stored wins of a position, by hero and pro player (both optional)
+GET {{baseUrl}}/learn/pro-matches/search?position=2&proPlayerId=86745912
+Accept: application/json
+
+### Get more of them. Send "next" of the last page as the cursor, or none to continue after the first page
+GET {{baseUrl}}/learn/pro-matches/more?position=2&proPlayerId=86745912
 Accept: application/json
 
 ### Get the player's own matches with a hero, to compare with a pro

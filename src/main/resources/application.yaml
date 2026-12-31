@@ -49,6 +49,11 @@ pro-match-engine:
   reserved-per-minute: 25
   reserved-per-day: 1000
 
+# Getting more wins of a pro calls OpenDota for anyone who asks, so it stops below these.
+learn:
+  reserved-per-minute: 15
+  reserved-per-day: 300
+
 app:
   cors:
     # Comma-separated. The Vite dev server proxies /api, so it only needs this when called directly.
