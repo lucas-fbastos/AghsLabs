@@ -8,6 +8,10 @@
 GET {{baseUrl}}/constants/heroes
 Accept: application/json
 
+### Get the popular items of a hero, by phase of the game
+GET {{baseUrl}}/heroes/1/itemPopularity
+Accept: application/json
+
 ### Get all items
 GET {{baseUrl}}/constants/items
 Accept: application/json

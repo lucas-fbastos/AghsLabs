@@ -84,7 +84,7 @@ public class MatchParseService {
         }
     }
 
-    /** The last known status. A stored job that is not followed any more is pending until its next check. */
+    /** The last known status. A stored job that is not followed anymore is pending until its next check. */
     public MatchRequestStatus getStatus(Long matchId) {
         Job job = track(matchId);
         MatchRequestStatus status = job.status;

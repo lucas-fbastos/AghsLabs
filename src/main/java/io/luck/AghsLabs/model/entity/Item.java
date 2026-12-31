@@ -29,6 +29,13 @@ public class Item extends AssignedIdEntity<Long> {
     @OneToMany(mappedBy="item")
     @Fetch(FetchMode.SUBSELECT)
     private List<ItemAttribute> attributes;
+    /** Not part of the JSON, because match details return whole items. */
+    @OneToMany(mappedBy="item")
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("id")
+    @JsonIgnore
+    @EqualsAndHashCode.Exclude
+    private List<ItemAbility> abilities;
     private String quality;
     @Column(columnDefinition="TEXT")
     private String notes;

@@ -1,8 +1,11 @@
 package io.luck.AghsLabs.service;
 
+import io.luck.AghsLabs.model.dtos.PopularItemDtos.ItemDetails;
 import io.luck.AghsLabs.model.entity.Item;
+import io.luck.AghsLabs.model.mapper.ItemMapper;
 import io.luck.AghsLabs.repository.ItemRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -28,5 +31,14 @@ public class ItemService {
 
         return itemRepository.findAllById(ids).stream()
                 .collect(Collectors.toUnmodifiableMap(Item::getItemId, Function.identity()));
+    }
+
+    /** With attributes and abilities, which are loaded lazily and so need the transaction. */
+    @Transactional(readOnly = true)
+    public Map<Long, ItemDetails> getDetailsByIds(Set<Long> ids) {
+        if (ids == null || ids.isEmpty()) return Map.of();
+
+        return itemRepository.findAllById(ids).stream()
+                .collect(Collectors.toUnmodifiableMap(Item::getItemId, ItemMapper::toDetails));
     }
 }
