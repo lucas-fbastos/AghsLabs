@@ -39,4 +39,4 @@ out/
 ### Secrets
 .env
 .env.prod
-.prod.env
+.prod.*

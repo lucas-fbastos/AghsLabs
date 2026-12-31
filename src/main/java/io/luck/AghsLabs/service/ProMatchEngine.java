@@ -136,8 +136,8 @@ public class ProMatchEngine {
             for (Iterator<Long> matches = pending.iterator(); matches.hasNext(); ) {
                 Long matchId = matches.next();
                 attempt("check the parse of match " + matchId, () -> {
-                    MatchRequestStatus status =
-                            pacer.call(1, () -> matchService.getMatchRequestStatus(matchId).status());
+                    // Not paced, because MatchParseService checks the job itself.
+                    MatchRequestStatus status = matchService.getMatchRequestStatus(matchId).status();
                     if (status == MatchRequestStatus.PENDING) return;
                     matches.remove();
                     if (status == MatchRequestStatus.COMPLETED) store(matchId);
