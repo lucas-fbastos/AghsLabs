@@ -12,8 +12,6 @@ import io.luck.AghsLabs.providers.opendota.model.OpenDotaMatchDetailsData;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayerMatchDetails;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaPlayerMatchDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaLiveDataService;
-import io.luck.AghsLabs.providers.opendota.service.OpenDotaMatchRequestDataService;
-import io.luck.AghsLabs.repository.MatchRequestRepository;
 import io.luck.AghsLabs.repository.HeroRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -39,7 +37,7 @@ class MatchServiceTest {
         var items = mock(ItemService.class);
         var service = new MatchService(heroes, mock(HeroRepository.class), items,
                 new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
-                mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
+                mock(MatchParseService.class));
         var player = OpenDotaMatchPlayer.builder()
                 .playerSlot(128).heroId(7L)
                 .obsLog(List.of()).senLog(List.of()).obsLeftLog(List.of()).senLeftLog(List.of())
@@ -58,7 +56,7 @@ class MatchServiceTest {
         var provider = mock(OpenDotaPlayerMatchDataService.class);
         var service = new MatchService(mock(HeroService.class), mock(HeroRepository.class), mock(ItemService.class),
                 new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
-                mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
+                mock(MatchParseService.class));
         when(provider.getMatchDetails(123L)).thenReturn(OpenDotaPlayerMatchDetails.builder().matchId(123L).build());
 
         assertEquals(new MatchWards(List.of()), service.getMatchWards(123L));
@@ -69,7 +67,7 @@ class MatchServiceTest {
         var provider = mock(OpenDotaPlayerMatchDataService.class);
         var service = new MatchService(mock(HeroService.class), mock(HeroRepository.class), mock(ItemService.class),
                 new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
-                mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
+                mock(MatchParseService.class));
 
         assertNull(service.getMatchWards(123L));
         verify(provider).getMatchDetails(123L);
@@ -82,7 +80,7 @@ class MatchServiceTest {
         var items = mock(ItemService.class);
         var service = new MatchService(heroes, mock(HeroRepository.class), items,
                 new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
-                mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
+                mock(MatchParseService.class));
         var details = OpenDotaPlayerMatchDetails.builder()
                 .matchId(123L)
                 .chat(List.of(new OpenDotaMatchDetailsData.Chat(60, "chat", "gg", 0, 0)))
@@ -103,7 +101,7 @@ class MatchServiceTest {
         var provider = mock(OpenDotaPlayerMatchDataService.class);
         var service = new MatchService(mock(HeroService.class), mock(HeroRepository.class), mock(ItemService.class),
                 new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
-                mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
+                mock(MatchParseService.class));
 
         assertNull(service.getMatchChat(123L));
         verify(provider).getMatchDetails(123L);
@@ -116,7 +114,7 @@ class MatchServiceTest {
         var items = mock(ItemService.class);
         var service = new MatchService(heroes, mock(HeroRepository.class), items,
                 new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
-                mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
+                mock(MatchParseService.class));
 
         var player = OpenDotaMatchPlayer.builder()
                 .kills(4).assists(8).deaths(2).denies(0).lastHits(120)
@@ -157,7 +155,7 @@ class MatchServiceTest {
         var heroes = mock(HeroService.class);
         var service = new MatchService(heroes, mock(HeroRepository.class), mock(ItemService.class),
                 new MatchInsightsCalculator(), provider, mock(OpenDotaLiveDataService.class),
-                mock(OpenDotaMatchRequestDataService.class), mock(MatchRequestRepository.class));
+                mock(MatchParseService.class));
         when(heroes.getAllById(Set.of(7L, 8L, 9L))).thenReturn(List.of(
                 Hero.builder().id(7L).localizedName("Drow Ranger").build(),
                 Hero.builder().id(8L).localizedName("Juggernaut").build()));

@@ -18,6 +18,11 @@ spring:
           batch_size: 500
         order_inserts: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
+  task:
+    scheduling:
+      pool:
+        # Collecting pro matches keeps one thread busy for a long time; parse checks need their own.
+        size: 2
   jackson:
     serialization:
       FAIL_ON_EMPTY_BEANS: false
@@ -29,6 +34,10 @@ spring:
 hibernate:
   temp:
     use_jdbc_metadata_defaults: true
+
+# Checks one parse job at a time, however many are pending. A check costs 1 call, or 2 when the job is done.
+match-parse:
+  check-delay: 3s
 
 # Collects recent wins of top pros for the learn page. OpenDota allows 60 calls a minute and 3,000 a day.
 pro-match-engine:
