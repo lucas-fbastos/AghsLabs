@@ -39,6 +39,14 @@ Accept: application/json
 GET {{baseUrl}}/learn/pro-matches?heroId=2
 Accept: application/json
 
+### Search the stored wins of a position, by hero and pro player (both optional)
+GET {{baseUrl}}/learn/pro-matches/search?position=2&proPlayerId=86745912
+Accept: application/json
+
+### Get more of them. Send "next" of the last page as the cursor, or none to continue after the first page
+GET {{baseUrl}}/learn/pro-matches/more?position=2&proPlayerId=86745912
+Accept: application/json
+
 ### Get the player's own matches with a hero, to compare with a pro
 GET {{baseUrl}}/learn/players/{{playerId}}/matches?heroId=2
 Accept: application/json

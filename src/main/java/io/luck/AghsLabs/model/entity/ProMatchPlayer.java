@@ -21,7 +21,8 @@ import java.io.Serializable;
 @Entity
 @Table(name = "pro_match_player", schema = "public", indexes = {
         @Index(name = "idx_pro_match_player_hero", columnList = "hero_id"),
-        @Index(name = "idx_pro_match_player_position", columnList = "position")
+        @Index(name = "idx_pro_match_player_position", columnList = "position"),
+        @Index(name = "idx_pro_match_player_pro_player", columnList = "pro_player_id")
 })
 @NoArgsConstructor
 public class ProMatchPlayer extends AssignedIdEntity<ProMatchPlayer.Key> {

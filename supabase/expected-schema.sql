@@ -256,6 +256,8 @@ CREATE INDEX idx_pro_match_player_hero ON public.pro_match_player USING btree (h
 
 CREATE INDEX idx_pro_match_player_position ON public.pro_match_player USING btree ("position");
 
+CREATE INDEX idx_pro_match_player_pro_player ON public.pro_match_player USING btree (pro_player_id);
+
 ALTER TABLE ONLY public.pro_match_player
     ADD CONSTRAINT fkaolgw3o2cda8t77uebnyb0nwm FOREIGN KEY (match_id) REFERENCES public.pro_match(match_id);
 
