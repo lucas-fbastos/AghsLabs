@@ -48,6 +48,7 @@ public class DbService {
     private final PatchRepository patchRepository;
     private final AbilityRepository abilityRepository;
     private final ItemRepository itemRepository;
+    private final ItemAbilityRepository itemAbilityRepository;
     private final OpenDotaPlayerDataService openDotaPlayerDataService;
     private final OpenDotaPacer pacer;
     private final OpenDotaAbilityDataService openDotaAbilityDataService;
@@ -68,6 +69,7 @@ public class DbService {
             AbilityRepository abilityRepository,
             OpenDotaAbilityDataService openDotaAbilityDataService,
             ItemRepository itemRepository,
+            ItemAbilityRepository itemAbilityRepository,
             OpenDotaPlayerDataService openDotaPlayerDataService,
             OpenDotaPacer pacer
     ) {
@@ -83,6 +85,7 @@ public class DbService {
         this.abilityRepository = abilityRepository;
         this.openDotaAbilityDataService = openDotaAbilityDataService;
         this.itemRepository = itemRepository;
+        this.itemAbilityRepository = itemAbilityRepository;
         this.openDotaPlayerDataService = openDotaPlayerDataService;
         this.pacer = pacer;
     }
@@ -95,6 +98,7 @@ public class DbService {
         seedIfEmpty(roleRepository, this::seedHeroRoles);
         seedIfEmpty(heroRepository, this::saveHeroesFromApi);
         seedIfEmpty(itemRepository, this::seedItems);
+        seedIfEmpty(itemAbilityRepository, this::seedItemAbilities);
         refreshPatches();
         seedIfEmpty(abilityRepository, this::seedAbilities);
     }
@@ -215,6 +219,15 @@ public class DbService {
 
     private void seedItems() {
         itemSeedService.seedItems(openDotaItemDataService.getAll().values());
+    }
+
+    private void seedItemAbilities() {
+        try {
+            itemSeedService.seedAbilities(openDotaItemDataService.getAll().values());
+        } catch (ExternalApiException | RestClientException exception) {
+            // Items only lack their descriptions until the next start.
+            LOGGER.log(Level.WARNING, "Could not load the item abilities", exception);
+        }
     }
 
     /** Adds the patches released since the newest stored one. Stored patches are never changed. */

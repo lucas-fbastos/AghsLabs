@@ -1,8 +1,10 @@
 package io.luck.AghsLabs.service;
 
 import io.luck.AghsLabs.model.entity.Item;
+import io.luck.AghsLabs.model.entity.ItemAbility;
 import io.luck.AghsLabs.model.entity.ItemAttribute;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaItem;
+import io.luck.AghsLabs.repository.ItemAbilityRepository;
 import io.luck.AghsLabs.repository.ItemAttributeRepository;
 import io.luck.AghsLabs.repository.ItemRepository;
 import org.springframework.stereotype.Service;
@@ -18,10 +20,13 @@ public class ItemSeedService {
 
     private final ItemRepository itemRepository;
     private final ItemAttributeRepository itemAttributeRepository;
+    private final ItemAbilityRepository itemAbilityRepository;
 
-    public ItemSeedService(ItemRepository itemRepository, ItemAttributeRepository itemAttributeRepository) {
+    public ItemSeedService(ItemRepository itemRepository, ItemAttributeRepository itemAttributeRepository,
+                           ItemAbilityRepository itemAbilityRepository) {
         this.itemRepository = itemRepository;
         this.itemAttributeRepository = itemAttributeRepository;
+        this.itemAbilityRepository = itemAbilityRepository;
     }
 
     @Transactional
@@ -57,5 +62,29 @@ public class ItemSeedService {
                 .toList();
 
         itemAttributeRepository.saveAll(attributes);
+    }
+
+    /** Separate from the items, so a database that already has them gets their abilities too. */
+    @Transactional
+    public void seedAbilities(Collection<OpenDotaItem> openDotaItems) {
+        List<OpenDotaItem> itemsWithAbilities = openDotaItems.stream()
+                .filter(openDotaItem -> openDotaItem.abilities() != null)
+                .toList();
+        Map<Long, Item> itemsById = itemRepository
+                .findAllById(itemsWithAbilities.stream().map(OpenDotaItem::id).toList()).stream()
+                .collect(Collectors.toMap(Item::getItemId, item -> item));
+
+        List<ItemAbility> abilities = itemsWithAbilities.stream()
+                .filter(openDotaItem -> itemsById.containsKey(openDotaItem.id()))
+                .flatMap(openDotaItem -> openDotaItem.abilities().stream()
+                        .map(ability -> ItemAbility.builder()
+                                .type(ability.type())
+                                .title(ability.title())
+                                .description(ability.description())
+                                .item(itemsById.get(openDotaItem.id()))
+                                .build()))
+                .toList();
+
+        itemAbilityRepository.saveAll(abilities);
     }
 }

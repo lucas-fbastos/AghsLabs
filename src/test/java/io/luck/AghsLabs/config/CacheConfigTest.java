@@ -18,7 +18,8 @@ class CacheConfigTest {
                 CacheConfig.COMPARISON_OVERVIEWS,
                 CacheConfig.DEEP_COMPARISONS,
                 CacheConfig.FEATURED_PRO_PLAYERS,
-                CacheConfig.PLAYER_OVERVIEWS
+                CacheConfig.PLAYER_OVERVIEWS,
+                CacheConfig.HERO_ITEM_POPULARITY
         }) {
             var cache = manager.getCache(name);
             assertNotNull(cache, name);

@@ -7,6 +7,7 @@ import io.luck.AghsLabs.model.entity.ProPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaAbility;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaAbilityId;
 import io.luck.AghsLabs.providers.opendota.exception.OpenDotaException;
+import io.luck.AghsLabs.providers.opendota.model.OpenDotaItem;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPatch;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaPlayer;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaProPlayer;
@@ -19,6 +20,7 @@ import io.luck.AghsLabs.providers.opendota.service.OpenDotaProPlayerDataService;
 import io.luck.AghsLabs.providers.opendota.service.OpenDotaQuota;
 import io.luck.AghsLabs.repository.AbilityRepository;
 import io.luck.AghsLabs.repository.HeroRepository;
+import io.luck.AghsLabs.repository.ItemAbilityRepository;
 import io.luck.AghsLabs.repository.ItemRepository;
 import io.luck.AghsLabs.repository.PatchRepository;
 import io.luck.AghsLabs.repository.ProPlayerRepository;
@@ -38,6 +40,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -72,7 +75,7 @@ class DbServiceTest {
                 mock(PatchRepository.class),
                 abilityRepository,
                 abilityDataService,
-                mock(ItemRepository.class),
+                mock(ItemRepository.class), mock(ItemAbilityRepository.class),
                 mock(OpenDotaPlayerDataService.class),
                 mock(OpenDotaPacer.class)
         );
@@ -163,7 +166,7 @@ class DbServiceTest {
         new DbService(heroRepository, mock(RoleRepository.class), mock(ProPlayerRepository.class), heroDataService,
                 mock(OpenDotaItemDataService.class), patchDataService, proPlayerDataService,
                 mock(ItemSeedService.class), patchRepository, mock(AbilityRepository.class),
-                mock(OpenDotaAbilityDataService.class), mock(ItemRepository.class),
+                mock(OpenDotaAbilityDataService.class), mock(ItemRepository.class), mock(ItemAbilityRepository.class),
                 mock(OpenDotaPlayerDataService.class), mock(OpenDotaPacer.class)).seedTables();
 
         verify(heroRepository).saveAll(any());
@@ -191,6 +194,48 @@ class DbServiceTest {
         verify(patchRepository, never()).saveAll(any());
     }
 
+    @Test
+    void startupAddsItemAbilitiesOnlyWhileNoneAreStored() {
+        var itemAbilityRepository = mock(ItemAbilityRepository.class);
+        var itemDataService = mock(OpenDotaItemDataService.class);
+        var itemSeedService = mock(ItemSeedService.class);
+        var blink = OpenDotaItem.builder().id(1L).build();
+        when(itemDataService.getAll()).thenReturn(Map.of("blink", blink));
+        var service = serviceWithStoredItems(itemAbilityRepository, itemDataService, itemSeedService);
+
+        service.seedTables();
+        when(itemAbilityRepository.count()).thenReturn(1L);
+        service.seedTables();
+
+        verify(itemSeedService).seedAbilities(argThat(items -> List.copyOf(items).equals(List.of(blink))));
+        verify(itemSeedService, never()).seedItems(any());
+    }
+
+    @Test
+    void startupSurvivesFailingToLoadItemAbilities() {
+        var itemDataService = mock(OpenDotaItemDataService.class);
+        var itemSeedService = mock(ItemSeedService.class);
+        when(itemDataService.getAll()).thenThrow(new OpenDotaException("down", HttpStatus.BAD_GATEWAY));
+
+        serviceWithStoredItems(mock(ItemAbilityRepository.class), itemDataService, itemSeedService).seedTables();
+
+        verifyNoInteractions(itemSeedService);
+    }
+
+    private static DbService serviceWithStoredItems(ItemAbilityRepository itemAbilityRepository,
+                                                    OpenDotaItemDataService itemDataService,
+                                                    ItemSeedService itemSeedService) {
+        var itemRepository = mock(ItemRepository.class);
+        when(itemRepository.count()).thenReturn(1L);
+        var patchRepository = mock(PatchRepository.class);
+        when(patchRepository.getLatestPatch()).thenReturn(patch(61));
+        return new DbService(mock(HeroRepository.class), mock(RoleRepository.class), mock(ProPlayerRepository.class),
+                mock(OpenDotaHeroDataService.class), itemDataService, mock(OpenDotaPatchDataService.class),
+                mock(OpenDotaProPlayerDataService.class), itemSeedService, patchRepository,
+                mock(AbilityRepository.class), mock(OpenDotaAbilityDataService.class), itemRepository,
+                itemAbilityRepository, mock(OpenDotaPlayerDataService.class), mock(OpenDotaPacer.class));
+    }
+
     private static List<Integer> patchesAddedAtStartup(Patch latest, Integer... available) {
         var patchRepository = mock(PatchRepository.class);
         var patchDataService = mock(OpenDotaPatchDataService.class);
@@ -215,7 +260,7 @@ class DbServiceTest {
         return new DbService(mock(HeroRepository.class), mock(RoleRepository.class), mock(ProPlayerRepository.class),
                 mock(OpenDotaHeroDataService.class), mock(OpenDotaItemDataService.class), patchDataService,
                 mock(OpenDotaProPlayerDataService.class), mock(ItemSeedService.class), patchRepository,
-                mock(AbilityRepository.class), mock(OpenDotaAbilityDataService.class), mock(ItemRepository.class),
+                mock(AbilityRepository.class), mock(OpenDotaAbilityDataService.class), mock(ItemRepository.class), mock(ItemAbilityRepository.class),
                 mock(OpenDotaPlayerDataService.class), mock(OpenDotaPacer.class));
     }
 
@@ -228,7 +273,7 @@ class DbServiceTest {
                 mock(OpenDotaHeroDataService.class), mock(OpenDotaItemDataService.class),
                 mock(OpenDotaPatchDataService.class), proPlayerDataService, mock(ItemSeedService.class),
                 mock(PatchRepository.class), mock(AbilityRepository.class), mock(OpenDotaAbilityDataService.class),
-                mock(ItemRepository.class), playerDataService, pacer);
+                mock(ItemRepository.class), mock(ItemAbilityRepository.class), playerDataService, pacer);
     }
 
     private static List<Long> savedIds(ProPlayerRepository repository) {

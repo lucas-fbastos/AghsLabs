@@ -1,6 +1,9 @@
 package io.luck.AghsLabs.resource;
 
+import io.luck.AghsLabs.exception.BadRequestException;
+import io.luck.AghsLabs.model.dtos.PopularItemDtos.HeroPopularItems;
 import io.luck.AghsLabs.model.entity.Hero;
+import io.luck.AghsLabs.service.HeroItemService;
 import io.luck.AghsLabs.service.HeroService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,9 +18,11 @@ import java.util.List;
 public class HeroResource {
 
     private final HeroService heroService;
+    private final HeroItemService heroItemService;
 
-    public HeroResource(HeroService heroService) {
+    public HeroResource(HeroService heroService, HeroItemService heroItemService) {
         this.heroService = heroService;
+        this.heroItemService = heroItemService;
     }
 
     @GetMapping
@@ -36,5 +41,12 @@ public class HeroResource {
             return ResponseEntity.ok(hero);
         else
             return ResponseEntity.notFound().build();
+    }
+
+    /** What professional players buy on the hero in each phase of the game, most common first. */
+    @GetMapping("/{id}/popular-items")
+    public HeroPopularItems getPopularItems(@PathVariable Long id) {
+        if (id <= 0) throw new BadRequestException("id must be positive");
+        return heroItemService.getPopularItems(id);
     }
 }

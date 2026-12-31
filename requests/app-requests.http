@@ -55,6 +55,10 @@ Accept: application/json
 GET {{baseUrl}}/compare/players/{{playerId}}/86745912/profiles
 Accept: application/json
 
+### Get the popular items of a hero, with their details
+GET {{baseUrl}}/heroes/1/popular-items
+Accept: application/json
+
 ### Get live matches
 GET {{baseUrl}}/matches/live?limit=10
 Accept: application/json

@@ -3,6 +3,7 @@ package io.luck.AghsLabs.repository;
 import io.luck.AghsLabs.model.entity.*;
 import io.luck.AghsLabs.providers.opendota.model.OpenDotaItem;
 import io.luck.AghsLabs.service.ItemSeedService;
+import io.luck.AghsLabs.service.ItemService;
 import jakarta.persistence.EntityManager;
 import org.hibernate.resource.jdbc.spi.StatementInspector;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -60,6 +62,10 @@ class AssignedIdRepositoryTest {
     private RoleRepository roleRepository;
     @Autowired
     private ItemAttributeRepository itemAttributeRepository;
+    @Autowired
+    private ItemAbilityRepository itemAbilityRepository;
+    @Autowired
+    private ItemService itemService;
     @Autowired
     private ItemSeedService itemSeedService;
 
@@ -133,6 +139,33 @@ class AssignedIdRepositoryTest {
     }
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void itemDetailsIncludeTheAbilitiesSeededForStoredItems() {
+        var blink = new OpenDotaItem.Ability("active", "Blink", "Teleport to a target point. ".repeat(20));
+        var stored = OpenDotaItem.builder().id(31L)
+                .attributes(List.of(new OpenDotaItem.Attribute("stats", null, "+ {value} Strength", "10", null)))
+                .abilities(List.of(blink)).build();
+        var withoutAbilities = OpenDotaItem.builder().id(32L).attributes(List.of()).build();
+        var notStored = OpenDotaItem.builder().id(33L).abilities(List.of(blink)).build();
+
+        try {
+            itemSeedService.seedItems(List.of(stored, withoutAbilities));
+            itemSeedService.seedAbilities(List.of(stored, withoutAbilities, notStored));
+
+            var details = itemService.getDetailsByIds(Set.of(31L, 32L, 33L));
+
+            assertEquals(Set.of(31L, 32L), details.keySet());
+            assertEquals(List.of("+ 10 Strength"), details.get(31L).attributes());
+            assertEquals(blink.description(), details.get(31L).abilities().getFirst().description());
+            assertEquals(List.of(), details.get(32L).abilities());
+        } finally {
+            itemAbilityRepository.deleteAllInBatch();
+            itemAttributeRepository.deleteAllInBatch();
+            itemRepository.deleteAllInBatch();
+        }
+    }
+
+    @Test
     void saveAllCanUpdateAnEntityThatWasLoadedAndDetached() {
         heroRepository.saveAndFlush(hero(10L));
         entityManager.clear();
@@ -159,6 +192,7 @@ class AssignedIdRepositoryTest {
         var itemJson = mapper.valueToTree(item(2L));
         assertEquals(2L, itemJson.get("itemId").asLong());
         assertFalse(itemJson.has("id"));
+        assertFalse(itemJson.has("abilities"));
 
         var playerJson = mapper.valueToTree(Player.builder().accountId(3L).build());
         assertEquals(3L, playerJson.get("accountId").asLong());
