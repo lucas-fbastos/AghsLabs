@@ -14,6 +14,19 @@ Accept: application/json
 GET {{baseUrl}}/matches/overviews?ids={{matchId}}
 Accept: application/json
 
+### Get saved matches
+GET {{baseUrl}}/player/{{playerId}}/liked-matches
+Accept: application/json
+
+### Save a match
+POST {{baseUrl}}/player/{{playerId}}/liked-matches
+Content-Type: application/json
+
+{"matchId": {{matchId}}}
+
+### Remove a saved match
+DELETE {{baseUrl}}/player/{{playerId}}/liked-matches/{{matchId}}
+
 ### Get match chat and word counts
 GET {{baseUrl}}/match/{{matchId}}/chat
 Accept: application/json
